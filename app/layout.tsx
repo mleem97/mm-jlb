@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
+import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { KeyboardShortcutsProvider } from "@/components/providers/KeyboardShortcutsProvider";
@@ -7,20 +9,18 @@ import { PrivacyNotice } from "@/components/features/PrivacyNotice";
 import { PWAInstallPrompt } from "@/components/features/PWAInstallPrompt";
 import { LocaleProvider } from "@/i18n/client";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
   title: "Job Letter Builder",
   description: "Professionelle Bewerbungen erstellen – 100% offline und Datenschutz-freundlich",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#5B6DEE",
 };
 
 export default function RootLayout({
@@ -30,22 +30,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de" suppressHydrationWarning>
-      <head>
-        <meta name="theme-color" content="#5B6DEE" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
       >
-        <LocaleProvider>
-          <KeyboardShortcutsProvider>
-            {children}
-            <PrivacyNotice />
-            <PWAInstallPrompt />
-          </KeyboardShortcutsProvider>
-          <Toaster />
-        </LocaleProvider>
+        <SerwistProvider
+          swUrl="/serwist/sw.js"
+          disable={process.env.NODE_ENV === "development"}
+          options={{ scope: "/" }}
+        >
+          <LocaleProvider>
+            <KeyboardShortcutsProvider>
+              {children}
+              <PrivacyNotice />
+              <PWAInstallPrompt />
+            </KeyboardShortcutsProvider>
+            <Toaster />
+          </LocaleProvider>
+        </SerwistProvider>
       </body>
     </html>
   );

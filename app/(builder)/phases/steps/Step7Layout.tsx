@@ -53,12 +53,6 @@ const HEADER_STYLE_OPTIONS: { value: HeaderStyle; key: string }[] = [
   { value: "minimal", key: "minimal" },
 ];
 
-const TIPS = [
-  "ATS-Systeme bevorzugen schlichte Layouts \u2014 w\u00e4hlen Sie \u201eKlassisch\u201c im Zweifelsfall.",
-  "Farben sollten zum Unternehmen passen \u2014 schauen Sie auf die Unternehmens-Website.",
-  "Serifenlose Schriften sind am Bildschirm besser lesbar.",
-];
-
 // ─── Document Card ─────────────────────────────────────────
 interface DocCardProps {
   icon: React.ReactNode;

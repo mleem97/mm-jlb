@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -8,28 +8,54 @@ import { Badge } from "@/components/ui/badge";
 import { useTranslations } from "@/i18n/client";
 
 const STORAGE_KEY = "jlb-privacy-accepted";
+const CHANGE_EVENT = "jlb:privacy:change";
+
+function getNoticeVisibility(): boolean {
+  try {
+    return !window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    // Visitors can still read and dismiss the notice without persistent storage.
+    return true;
+  }
+}
+
+function getServerNoticeVisibility(): boolean {
+  // Check browser preferences after hydration, keeping the initial markup stable.
+  return false;
+}
+
+function subscribeToPrivacyPreference(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(CHANGE_EVENT, onChange);
+  };
+}
 
 export function PrivacyNotice() {
   const t = useTranslations("privacy");
-  const [open, setOpen] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return !localStorage.getItem(STORAGE_KEY);
-    } catch {
-      return false;
-    }
-  });
+  const [dismissed, setDismissed] = useState(false);
+  const visible = useSyncExternalStore(
+    subscribeToPrivacyPreference,
+    getNoticeVisibility,
+    getServerNoticeVisibility,
+  );
 
   const accept = () => {
     try {
       localStorage.setItem(STORAGE_KEY, "true");
     } catch {
-      // ignore
+      // Dismiss for this page even if the preference cannot be saved.
     }
-    setOpen(false);
+    setDismissed(true);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
-  if (!open) return null;
+  if (!visible || dismissed) return null;
 
   return (
     <div

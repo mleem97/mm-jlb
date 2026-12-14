@@ -22,7 +22,7 @@ Vielen Dank für dein Interesse, zum Job Letter Builder beizutragen! 🎉
 
 1. Forke das Repository
 2. Erstelle einen Feature-Branch: `git checkout -b feat/mein-feature`
-3. Installiere Dependencies: `pnpm install`
+3. Installiere Dependencies: `pnpm install --frozen-lockfile`
 4. Nimm deine Änderungen vor
 5. Stelle sicher, dass alle Checks bestehen:
 
@@ -32,6 +32,15 @@ Vielen Dank für dein Interesse, zum Job Letter Builder beizutragen! 🎉
    pnpm test:unit     # Unit-Tests ausführen
    pnpm build         # Build testen
    ```
+
+   Für Änderungen an Benutzerabläufen oder PWA-Verhalten zusätzlich:
+
+   ```bash
+   pnpm exec playwright install chromium
+   pnpm test:e2e
+   ```
+
+   Lokal verwendet Playwright den Entwicklungsserver. In CI wird der vorher erstellte Produktions-Build mit `pnpm start` getestet. Für eine manuelle PWA-Prüfung ebenfalls `pnpm build` und anschließend `pnpm start` verwenden.
 
 6. Committe mit [Conventional Commits](https://www.conventionalcommits.org/de/):
 
@@ -50,17 +59,28 @@ Vielen Dank für dein Interesse, zum Job Letter Builder beizutragen! 🎉
 
 ### Voraussetzungen
 
-- **Node.js** 18+
-- **pnpm** 10+ (empfohlen)
+- **Node.js 26 LTS**, Referenzversion in [`.node-version`](./.node-version); alternativ **Node.js 24 LTS ab 24.15**
+- **pnpm 12.29.0**, exakt wie in `package.json` unter `packageManager` angegeben
 
 ### Setup
 
 ```bash
 git clone https://github.com/mleem97/mm-jlb.git
 cd mm-jlb
-pnpm install
+npm install --global pnpm@12.29.0
+pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+### Abhängigkeiten aktualisieren
+
+Änderungen an Abhängigkeiten müssen `package.json` und das von pnpm erzeugte `pnpm-lock.yaml` gemeinsam enthalten. Das Lockfile wird nicht von Hand bearbeitet. Installationsskripte für native Pakete werden gezielt in `pnpm-workspace.yaml` unter `allowBuilds` konfiguriert; Docker kopiert diese Konfiguration vor der Installation.
+
+Bei einem Runtime-Update `.node-version`, `engines.node`, das Docker-Basisimage und die CI-Matrix gemeinsam prüfen. Die pnpm-Version stammt aus `packageManager`; Docker und GitHub Actions übernehmen sie von dort. Auch die Installationsbeispiele in der Dokumentation aktualisieren.
+
+Next.js und `eslint-config-next`, React und React DOM sowie die Pakete des AI SDK und von Serwist als zusammengehörige Gruppen prüfen. TypeScript 6.0 und ESLint 9 entsprechen der unterstützten Peer-Abhängigkeitskombination. Eine höhere Version allein ist kein ausreichender Grund, inkompatible Peer-Abhängigkeiten zu akzeptieren.
+
+Der CI-Workflow prüft Node.js 24 und 26 und führt die Browser-Tests unter Node.js 26 aus. Dependabot erstellt wöchentliche Vorschläge für Pakete, Actions und das Docker-Basisimage; die Änderungen werden vor dem Zusammenführen geprüft.
 
 ### Projektstruktur
 
@@ -78,7 +98,7 @@ pnpm dev
 
 - **TypeScript** strict mode
 - **ESLint** mit `eslint-config-next`
-- **Prettier** für Formatierung
+- Vorhandene Formatierung der jeweiligen Datei beibehalten
 - Funktionale React-Komponenten mit Hooks
 - Deutsche UI-Texte, englischer Code
 

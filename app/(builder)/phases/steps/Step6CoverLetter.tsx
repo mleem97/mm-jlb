@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Briefcase,
@@ -42,7 +42,8 @@ import {
 
 import type { CoverLetterMode, CoverLetterTonality } from "@/types/coverLetter";
 import { useCompletion } from "@ai-sdk/react";
-import { AISettings, useAIConfig } from "@/components/features/AISettings";
+import { AISettings } from "@/components/features/AISettings";
+import { useAIConfig } from "@/lib/ai/config";
 import { buildSystemPrompt, buildUserPrompt, parseGeneratedCoverLetter } from "@/lib/ai/prompts";
 
 // ─── Constants ─────────────────────────────────────────────
@@ -141,7 +142,7 @@ function SubStepJobPosting({
       toast.success(t("jobInfoSaved"));
       onComplete();
     },
-    [setJobPosting, onComplete],
+    [setJobPosting, onComplete, t],
   );
 
   return (
@@ -318,14 +319,14 @@ function SubStepCoverLetterCompose({
     });
     toast.success(t("coverLetterSaved"));
     onComplete();
-  }, [introduction, mainBody, closing, setCoverLetter, onComplete]);
+  }, [introduction, mainBody, closing, setCoverLetter, onComplete, t]);
 
   const handleSaveAi = useCallback(() => {
     setCoverLetter({
       mode: "ai",
-      introduction: "",
-      mainBody: "",
-      closing: "",
+      introduction,
+      mainBody,
+      closing,
       generationParams: {
         motivation: aiMotivation || undefined,
         strengths: aiStrengths || undefined,
@@ -340,8 +341,12 @@ function SubStepCoverLetterCompose({
     aiStrengths,
     aiSpecialQualification,
     aiTonality,
+    introduction,
+    mainBody,
+    closing,
     setCoverLetter,
     onComplete,
+    t,
   ]);
 
   // ─── AI Settings & Generation ──────────────────────
@@ -353,7 +358,7 @@ function SubStepCoverLetterCompose({
 
   const { complete, isLoading: isGenerating, error: aiError } = useCompletion({
     api: "/api/ai/generate",
-    streamProtocol: "text",
+    streamProtocol: "data",
     body: {
       provider: aiConfig.provider,
       apiKey: aiConfig.apiKey,
@@ -374,7 +379,7 @@ function SubStepCoverLetterCompose({
   });
 
   const handleGenerate = useCallback(async () => {
-    if (!aiConfig.apiKey) {
+    if (!aiConfig.apiKey && aiConfig.provider !== "ollama") {
       toast.error(t("apiKeyMissing"), {
         action: {
           label: t("settingsLabel"),
@@ -414,6 +419,7 @@ function SubStepCoverLetterCompose({
         provider: aiConfig.provider,
         apiKey: aiConfig.apiKey,
         model: aiConfig.model,
+        baseURL: aiConfig.baseURL,
         systemPrompt,
         userPrompt,
       },
@@ -430,6 +436,7 @@ function SubStepCoverLetterCompose({
     skills,
     education,
     complete,
+    t,
   ]);
 
   return (
@@ -725,7 +732,7 @@ function SubStepMeta({ onComplete }: { onComplete: () => void }) {
   const { coverLetterMeta, setCoverLetterMeta } = useApplicationStore();
   const t = useTranslations("step6");
   const tc = useTranslations("common");
-  const [noticePeriodCustom, setNoticePeriodCustom] = useState(false);
+  const [customNoticePeriodSelected, setCustomNoticePeriodSelected] = useState(false);
 
   const defaultValues: CoverLetterMetaFormData = {
     entryDate: coverLetterMeta?.entryDate ?? "",
@@ -736,7 +743,7 @@ function SubStepMeta({ onComplete }: { onComplete: () => void }) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: {},
   } = useForm<CoverLetterMetaFormData>({
@@ -746,24 +753,20 @@ function SubStepMeta({ onComplete }: { onComplete: () => void }) {
   });
 
   // Check if current value is a custom value
-  const noticePeriodValue = watch("noticePeriod");
-  useEffect(() => {
-    if (
+  const noticePeriodValue = useWatch({ control, name: "noticePeriod" });
+  const noticePeriodCustom = customNoticePeriodSelected || Boolean(
       noticePeriodValue &&
       !NOTICE_PERIOD_OPTIONS.includes(
         noticePeriodValue as (typeof NOTICE_PERIOD_OPTIONS)[number],
-      )
-    ) {
-      setNoticePeriodCustom(true);
-    }
-  }, [noticePeriodValue]);
+      ),
+  );
 
   const handleNoticePeriodSelect = (value: string) => {
     if (value === "Sonstiges" || value === "__custom__") {
-      setNoticePeriodCustom(true);
+      setCustomNoticePeriodSelected(true);
       setValue("noticePeriod", "", { shouldValidate: true });
     } else {
-      setNoticePeriodCustom(false);
+      setCustomNoticePeriodSelected(false);
       setValue("noticePeriod", value, { shouldValidate: true });
     }
   };
@@ -783,7 +786,7 @@ function SubStepMeta({ onComplete }: { onComplete: () => void }) {
       toast.success(t("mandatoryInfoSaved"));
       onComplete();
     },
-    [setCoverLetterMeta, onComplete],
+    [setCoverLetterMeta, onComplete, t],
   );
 
   return (
@@ -855,7 +858,7 @@ function SubStepMeta({ onComplete }: { onComplete: () => void }) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setNoticePeriodCustom(false);
+                setCustomNoticePeriodSelected(false);
                 setValue("noticePeriod", "", { shouldValidate: true });
               }}
             >

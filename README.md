@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](./LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](./Dockerfile)
 
 ## Links
@@ -51,15 +51,18 @@ Die Anwendung benötigt keine Registrierung, keine serverseitige Datenbank und k
 
 ### Voraussetzungen
 
-- Node.js 20.9 oder neuer
-- pnpm 10 oder neuer
+- Node.js 26 LTS; die Referenzversion steht in [`.node-version`](./.node-version). Node.js 24 LTS ab 24.15 wird ebenfalls unterstützt.
+- pnpm 12.29.0, festgelegt durch `packageManager` in [`package.json`](./package.json)
+
+Docker und die lokale Referenzumgebung verwenden dieselbe Node-Version. Die tatsächlich aufgelösten Paketversionen stehen in `pnpm-lock.yaml`.
 
 ### Installation
 
 ```bash
 git clone https://github.com/mleem97/mm-jlb.git
 cd mm-jlb
-pnpm install
+npm install --global pnpm@12.29.0
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
@@ -70,20 +73,22 @@ Anschließend ist die Anwendung unter [http://localhost:3000](http://localhost:3
 | Script | Beschreibung |
 |---|---|
 | `pnpm dev` | Entwicklungsserver starten |
-| `pnpm build` | Produktions-Build erstellen |
-| `pnpm start` | Produktionsserver starten |
+| `pnpm build` | Produktions-Build mit Turbopack und Service Worker erstellen |
+| `pnpm start` | Standalone-Server des Produktions-Builds starten |
 | `pnpm lint` | ESLint ausführen |
 | `pnpm type-check` | TypeScript prüfen |
 | `pnpm test:unit` | Unit-Tests einmalig ausführen |
 | `pnpm test:unit:watch` | Unit-Tests im Watch-Modus ausführen |
 | `pnpm test:unit:ui` | Vitest UI starten |
-| `pnpm test:e2e` | Playwright E2E-Tests ausführen |
+| `pnpm test:e2e` | Playwright E2E-Tests ausführen; lokal mit Entwicklungsserver, in CI gegen den vorherigen Produktions-Build |
 | `pnpm test:e2e:ui` | Playwright UI starten |
 | `pnpm test:e2e:headed` | E2E-Tests mit sichtbarem Browser ausführen |
 
 ## Self-Hosting mit Docker
 
-Das Repository enthält ein Multi-Stage-`Dockerfile`, eine `.dockerignore`, einen Health-Endpunkt und eine `docker-compose.yml`. Das Produktions-Image verwendet die Next.js-Standalone-Ausgabe, läuft als nicht privilegierter Benutzer und lauscht auf Port `3000`.
+Das Repository enthält ein Multi-Stage-`Dockerfile`, eine `.dockerignore`, einen Health-Endpunkt und eine `docker-compose.yml`. Das Produktions-Image basiert auf Node.js 26 LTS, verwendet die Next.js-Standalone-Ausgabe, läuft als nicht privilegierter Benutzer und lauscht auf Port `3000`.
+
+Beim Build werden die in `package.json` festgelegte pnpm-Version, das Lockfile und die Build-Freigaben aus `pnpm-workspace.yaml` verwendet. Das Basisimage ist über Version und Digest festgelegt. Der Paketmanager und die vollständigen Entwicklungsabhängigkeiten bleiben in den Build-Stufen.
 
 ### Docker Compose
 
@@ -170,6 +175,7 @@ Die Zieladresse sollte nur für vertrauenswürdige Benutzer konfigurierbar sein,
 - TLS/HTTPS am Reverse Proxy aktivieren.
 - Öffentliche Instanzen mit SSO, Basic Auth, VPN oder einem Access-Proxy schützen.
 - Ausgehende Netzwerkverbindungen des Containers auf benötigte KI- und SMTP-Ziele begrenzen, sofern die Infrastruktur dies unterstützt.
+- Der E-Mail-Versand unterstützt höchstens zehn Anhänge mit zusammen 10 MiB Nutzdaten. Das Server-Action-Limit beträgt 16 MiB einschließlich Base64-Kodierung und weiterer Formulardaten; ungültige oder größere Anhänge werden vor dem SMTP-Aufruf abgewiesen.
 - Proxy- und Plattform-Logs auf sensible Request-Daten prüfen.
 - Regelmäßig JSON-Exporte als benutzerseitige Backups erstellen.
 - Nach Updates den Healthcheck und mindestens `pnpm type-check`, `pnpm lint` und `pnpm test:unit` ausführen.
@@ -196,18 +202,22 @@ Beispielantwort:
 |---|---|
 | Framework | Next.js 16, App Router, Turbopack |
 | UI | React 19, shadcn/ui, Radix UI |
-| Sprache | TypeScript 5 |
+| Laufzeit | Node.js 26 LTS, zusätzlich Node.js 24 LTS ab 24.15 |
+| Sprache | TypeScript 6.0 |
 | Styling | Tailwind CSS 4 |
 | State | Zustand 5 mit Browser-Persistenz |
 | Formulare | React Hook Form und Zod |
 | Browser-Datenbank | Dexie / IndexedDB |
 | PDF | `@react-pdf/renderer` und `pdf-lib` |
-| KI | Vercel AI SDK mit mehreren Providern |
+| KI | Vercel AI SDK 7 mit mehreren Providern |
 | E-Mail | Nodemailer über Server Actions |
-| PWA | Serwist |
+| PWA | Serwist mit Turbopack-Integration |
 | Internationalisierung | next-intl, Deutsch/Englisch/Französisch |
 | Tests | Vitest, Testing Library und Playwright |
+| Qualität | ESLint 9, TypeScript und GitHub Actions |
 | Deployment | Docker, Docker Compose, Next.js Standalone |
+
+TypeScript 6.0 und ESLint 9 werden zusammen mit den kompatiblen Next.js- und ESLint-Plugins verwendet. Höhere Hauptversionen werden erst übernommen, wenn deren Peer-Abhängigkeiten zusammenpassen und die Prüfungen bestanden sind.
 
 ## Repository-Struktur
 
@@ -240,11 +250,29 @@ Beispielantwort:
 pnpm type-check
 pnpm lint
 pnpm test:unit
-pnpm test:e2e
 pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
 Die Unit-Tests decken unter anderem Schemas, State-Management, Importer und Utility-Funktionen ab. Playwright testet zentrale Abläufe auf Desktop- und Mobile-Viewport.
+
+### Produktionsbetrieb prüfen
+
+Die PWA verwendet `@serwist/turbopack`. Für die Prüfung des Service Workers und des Offline-Betriebs muss der Produktions-Build gestartet werden:
+
+```bash
+pnpm build
+pnpm start
+```
+
+`pnpm start` startet die erzeugte Standalone-Anwendung. Nach Änderungen am Quellcode zuerst erneut `pnpm build` ausführen. Die automatisierten Browser-Tests verwenden separate Browserprofile.
+
+### Automatische Prüfungen und Updates
+
+Der [CI-Workflow](./.github/workflows/ci.yml) führt Installation mit festem Lockfile, TypeScript, ESLint, Unit-Tests und Produktions-Build unter Node.js 24 und 26 aus. Unter Node.js 26 startet Playwright zusätzlich den Produktionsserver und prüft Desktop- und Mobile-Abläufe. Die Tests benötigen keine echten KI-API-Keys oder SMTP-Zugangsdaten. Browserberichte werden für sieben Tage als Workflow-Artefakte aufbewahrt.
+
+[Dependabot](./.github/dependabot.yml) prüft npm-Pakete, GitHub Actions und das Docker-Basisimage wöchentlich. Bei npm werden zusammengehörige kleinere Updates gebündelt und Änderungen der Hauptversion separat vorgeschlagen. Die GitHub Actions sind auf Commit-SHAs festgelegt. Updates werden als Pull Requests geprüft und nicht automatisch zusammengeführt.
 
 ## Bekannte Einschränkungen
 
@@ -260,7 +288,7 @@ Beiträge sind willkommen. Siehe [`CONTRIBUTING.md`](./CONTRIBUTING.md) für Ent
 
 ```bash
 git checkout -b feat/mein-feature
-pnpm install
+pnpm install --frozen-lockfile
 pnpm type-check
 pnpm lint
 pnpm test:unit

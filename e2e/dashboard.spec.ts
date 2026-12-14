@@ -4,7 +4,8 @@ import { seedAppState, navigateTo } from "./fixtures/helpers";
 test.describe("Dashboard / Tracker", () => {
   test("should show empty state when no applications tracked", async ({ page }) => {
     await navigateTo(page, "/dashboard");
-    await expect(page.locator("body")).toContainText(/Dashboard|Tracker|Bewerbung/i);
+    await expect(page.getByRole("heading", { level: 1, name: "Noch keine Bewerbungen" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Erste Bewerbung starten", exact: true })).toBeVisible();
   });
 
   test("should show tracker entries when seeded", async ({ page }) => {
@@ -21,6 +22,8 @@ test.describe("Dashboard / Tracker", () => {
       ],
     });
     await navigateTo(page, "/dashboard");
-    await expect(page.locator("body")).toContainText("TechCorp");
+    await expect(page.getByRole("heading", { level: 1, name: "Bewerbungsübersicht" })).toBeVisible();
+    await expect(page.getByText("TechCorp GmbH", { exact: true })).toBeVisible();
+    await expect(page.getByText("Frontend-Entwickler", { exact: true })).toBeVisible();
   });
 });

@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ChevronRight, CheckCircle2, Info, Trash2 } from "lucide-react";
@@ -144,7 +145,7 @@ export default function Step1PersonalData() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors, isValid, isDirty },
   } = useForm<PersonalDataForm>({
     resolver: zodResolver(personalDataSchema),
@@ -172,7 +173,7 @@ export default function Step1PersonalData() {
   }, [isDirty]);
 
   // ─── Required field progress calculation ──────────────────
-  const watchedValues = watch();
+  const watchedValues = useWatch({ control });
   const requiredFieldsProgress = useMemo(() => {
     let filled = 0;
     for (const field of REQUIRED_FIELD_NAMES) {
@@ -544,9 +545,12 @@ export default function Step1PersonalData() {
                     />
                     {photoPreview ? (
                       <div className="mt-3 flex items-end gap-3">
-                        <img
+                        <Image
                           src={photoPreview}
                           alt="Vorschau Bewerbungsfoto"
+                          width={96}
+                          height={96}
+                          unoptimized
                           className="h-24 w-24 rounded-lg object-cover border border-border"
                         />
                         <Button

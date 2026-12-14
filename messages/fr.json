@@ -574,12 +574,13 @@
     "enterRecipient": "Veuillez saisir une adresse de destinataire",
     "enterSubject": "Veuillez saisir un objet",
     "pdfError": "Impossible de créer le PDF",
+    "attachmentTooLarge": "Le PDF est trop volumineux pour être envoyé par e-mail (10 Mio maximum). Réduisez la taille des photos ou des pièces jointes.",
     "sendError": "L'envoi de l'e-mail a échoué",
     "sendFailed": "L'envoi a échoué",
     "preset": "Préconfiguration",
     "template": "Modèle",
     "templateApplied": "Modèle \"{name}\" appliqué",
-    "attachPdf": "La candidature sera automatiquement jointe en PDF.",
+    "attachPdf": "La candidature sera automatiquement jointe en PDF (10 Mio maximum).",
     "smtpPrivacy": "Les données SMTP sont uniquement stockées dans votre navigateur et jamais sur le serveur."
   },
   "pwa": {
@@ -608,6 +609,8 @@
     "cancel": "Annuler",
     "deleteFinal": "Supprimer définitivement",
     "deleted": "Toutes les données ont été supprimées.",
+    "deleting": "Suppression des données…",
+    "deleteFailed": "Certaines données n’ont pas pu être supprimées. Réessayez ou effacez les données de ce site dans les paramètres de votre navigateur.",
     "export": "Exporter les données",
     "import": "Importer des données"
   },

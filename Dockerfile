@@ -1,35 +1,31 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS base
-RUN apk add --no-cache libc6-compat \
-  && npm install --global pnpm@10
+FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS base
+WORKDIR /app
+RUN apk add --no-cache gcompat
+ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS dependencies
-WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Use the same exact pnpm release as local development and CI.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager.split("+")[0]')"
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+  pnpm install --frozen-lockfile --store-dir=/pnpm/store
 
-FROM base AS builder
-WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
-COPY --from=dependencies /app/node_modules ./node_modules
+FROM dependencies AS builder
 COPY . .
 RUN pnpm build
 
-FROM node:22-alpine AS runner
-WORKDIR /app
+FROM base AS runner
 
 ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME="0.0.0.0"
 ENV PORT=3000
 
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 USER nextjs
 

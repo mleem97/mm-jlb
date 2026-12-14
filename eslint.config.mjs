@@ -5,6 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["lib/export/pdfExport.tsx"],
+    // React-PDF's Image renders a PDF node, not an HTML image with an alt prop.
+    rules: { "jsx-a11y/alt-text": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -1,32 +1,47 @@
-import type { Page } from "@playwright/test";
-import { buildStorageState } from "./test-data";
+import { expect, type Page } from "@playwright/test";
+import type { ApplicationState } from "@/types/application";
+import { buildStorageState, testPersonalData } from "./test-data";
 
 /**
- * Seed the app state via localStorage before navigating.
+ * Seed localStorage once per test tab, preserving changes across page reloads.
  */
-export async function seedAppState(page: Page, overrides?: Record<string, unknown>) {
+export async function seedAppState(page: Page, overrides?: Partial<ApplicationState>) {
   await page.addInitScript((data: string) => {
+    if (window.top !== window || sessionStorage.getItem("jlb:e2e:seeded")) return;
     localStorage.setItem("application-storage", data);
+    sessionStorage.setItem("jlb:e2e:seeded", "true");
   }, buildStorageState(overrides));
 }
 
 /**
- * Navigate to a page and wait for hydration.
+ * Use deterministic preferences and wait for hydrated application controls.
+ * These flows do not exercise first-visit privacy consent.
  */
 export async function navigateTo(page: Page, path: string) {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    localStorage.setItem("jlb:locale", "de");
+    localStorage.setItem("jlb-privacy-accepted", "true");
+    localStorage.setItem("jlb-theme", "light");
+  });
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+
+  const navigation = page.getByRole("navigation");
+  // The server renders the system theme; the stored light theme is read by the client.
+  await expect(navigation.getByRole("button", { name: "Helles Design", exact: true })).toBeVisible();
+  await expect(navigation.getByRole("link", { name: "Jetzt starten", exact: true })).toBeVisible();
 }
 
 /**
  * Fill the personal data form (Step 1).
  */
 export async function fillPersonalDataForm(page: Page) {
-  await page.fill('[id="firstName"]', "Max");
-  await page.fill('[id="lastName"]', "Mustermann");
-  await page.fill('[id="email"]', "max.mustermann@example.com");
-  await page.fill('[id="phone"]', "+49 170 1234567");
-  await page.fill('[id="street"]', "Musterstraße 42");
-  await page.fill('[id="zip"]', "30159");
-  await page.fill('[id="city"]', "Hannover");
+  await page.getByLabel(/^Vorname\b/).fill(testPersonalData.firstName);
+  await page.getByLabel(/^Nachname\b/).fill(testPersonalData.lastName);
+  await page.getByLabel(/^E-Mail-Adresse\b/).fill(testPersonalData.email);
+  await page.getByLabel(/^Telefonnummer\b/).fill(testPersonalData.phone);
+  await page.getByLabel(/^Straße\b/).fill(testPersonalData.address.street);
+  await page.getByLabel(/^PLZ\b/).fill(testPersonalData.address.zip);
+  await page.getByLabel(/^Stadt\b/).fill(testPersonalData.address.city);
+  await page.getByLabel(/^Land\b/).fill(testPersonalData.address.country);
 }

@@ -10,9 +10,9 @@ import {
   Sparkles,
   Lock,
   ChevronRight,
-  Github,
   ArrowRight,
 } from "lucide-react";
+import { SiGithub as Github } from "react-icons/si";
 import Silk from "@/components/Silk";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

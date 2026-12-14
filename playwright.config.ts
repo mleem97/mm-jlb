@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const production = !!process.env.CI || process.env.PLAYWRIGHT_PRODUCTION === "1";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -8,14 +10,15 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [["html", { open: "never" }]],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "pnpm dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    command: production ? "pnpm start" : "pnpm dev --hostname 127.0.0.1",
+    url: "http://127.0.0.1:3000",
+    env: { HOSTNAME: "127.0.0.1", PORT: "3000", NEXT_TELEMETRY_DISABLED: "1" },
+    reuseExistingServer: !production,
     timeout: 120_000,
   },
   projects: [

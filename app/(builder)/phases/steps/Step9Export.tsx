@@ -25,12 +25,9 @@ import { useApplicationStore } from "@/store/applicationStore";
 import { useTranslations } from "@/i18n/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
 import { downloadJson } from "@/lib/export/jsonExport";
 import { downloadZip } from "@/lib/export/zipExport";
 import type { ExportFormat, TrackerStatus } from "@/types/exportConfig";
@@ -41,12 +38,6 @@ import type { ATSCheckResult } from "@/lib/utils/atsCheck";
 // ─── Constants ─────────────────────────────────────────────
 const CURRENT_STEP = 9;
 const TOTAL_STEPS = 9;
-
-const SMART_TIPS = [
-  "PDF/A-Format ist optimal für ATS-Systeme",
-  "ZIP-Export eignet sich als Backup aller Bewerbungsdaten",
-  "JSON-Export ermöglicht den Import in eine neue Bewerbung",
-];
 
 const STATUS_COLORS: Record<TrackerStatus, string> = {
   entwurf: "bg-gray-100 text-gray-800",
@@ -156,7 +147,7 @@ export default function Step9Export() {
     } finally {
       setIsExporting(false);
     }
-  }, [exportConfig.format, jobPosting, addTrackerEntry]);
+  }, [exportConfig.format, jobPosting, addTrackerEntry, t]);
 
   // ── Format selection helper ────────────────────────────
   const formatOptions: {

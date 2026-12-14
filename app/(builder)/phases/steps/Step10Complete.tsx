@@ -128,7 +128,6 @@ function FeedbackStars() {
 export default function Step10Complete() {
   const router = useRouter();
   const t = useTranslations("step10");
-  const tc = useTranslations("common");
   const personalData = useApplicationStore((s) => s.personalData);
   const jobPosting = useApplicationStore((s) => s.jobPosting);
   const coverLetter = useApplicationStore((s) => s.coverLetter);
@@ -143,7 +142,7 @@ export default function Step10Complete() {
   const fullName = useMemo(() => {
     const parts = [personalData.firstName, personalData.lastName].filter(Boolean);
     return parts.length > 0 ? parts.join(" ") : t("notSpecified");
-  }, [personalData.firstName, personalData.lastName]);
+  }, [personalData.firstName, personalData.lastName, t]);
 
   const documentsCreated = useMemo(() => {
     const docs: string[] = [];
@@ -153,7 +152,7 @@ export default function Step10Complete() {
     if (attachments.length > 0)
       docs.push(attachments.length > 1 ? t("attachmentsCount", { count: attachments.length }) : t("attachmentCount", { count: attachments.length }));
     return docs;
-  }, [documentSelection, coverLetter, attachments]);
+  }, [documentSelection, coverLetter, attachments, t]);
 
   const formatLabel = useMemo(() => {
     const labels: Record<string, string> = {
@@ -162,7 +161,7 @@ export default function Step10Complete() {
       json: "JSON",
     };
     return labels[exportConfig.format] ?? exportConfig.format.toUpperCase();
-  }, [exportConfig.format]);
+  }, [exportConfig.format, t]);
 
   const handleNewApplication = useCallback(() => {
     resetApplication();

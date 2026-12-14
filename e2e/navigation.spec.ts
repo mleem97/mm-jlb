@@ -1,26 +1,27 @@
 import { test, expect } from "@playwright/test";
+import { navigateTo } from "./fixtures/helpers";
 
 test.describe("Navigation & Info Pages", () => {
   const infoPages = [
-    { path: "/about", titlePart: "Über" },
-    { path: "/faq", titlePart: "FAQ" },
-    { path: "/datenschutz", titlePart: "Datenschutz" },
-    { path: "/impressum", titlePart: "Impressum" },
-    { path: "/agb", titlePart: "AGB" },
+    { path: "/about", heading: "Über Job Letter Builder" },
+    { path: "/faq", heading: "FAQ & Hilfe" },
+    { path: "/datenschutz", heading: "Datenschutzerklärung" },
+    { path: "/impressum", heading: "Impressum" },
+    { path: "/agb", heading: "Allgemeine Geschäftsbedingungen" },
   ];
 
-  for (const { path, titlePart } of infoPages) {
+  for (const { path, heading } of infoPages) {
     test(`should load ${path}`, async ({ page }) => {
-      await page.goto(path);
-      await expect(page.locator("body")).toContainText(titlePart);
+      await navigateTo(page, path);
+      await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
     });
   }
 
   test("should have working keyboard navigation", async ({ page }) => {
-    await page.goto("/");
-    // Tab through elements — ensure at least something is focusable
+    await navigateTo(page, "/");
     await page.keyboard.press("Tab");
-    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
-    expect(focusedTag).toBeTruthy();
+    await expect(
+      page.getByRole("navigation").getByRole("link", { name: "Job Letter Builder", exact: true }),
+    ).toBeFocused();
   });
 });

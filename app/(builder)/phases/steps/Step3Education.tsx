@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ChevronLeft,
@@ -283,7 +283,7 @@ function EducationForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors },
   } = useForm<EducationFormData>({
@@ -292,8 +292,8 @@ function EducationForm({
     mode: "onChange",
   });
 
-  const startDateValue = watch("startDate");
-  const endDateValue = watch("endDate");
+  const startDateValue = useWatch({ control, name: "startDate" });
+  const endDateValue = useWatch({ control, name: "endDate" });
 
   const startMonth = startDateValue?.slice(5, 7) ?? "";
   const startYear = startDateValue?.slice(0, 4) ?? "";
@@ -581,7 +581,7 @@ export default function Step3Education() {
         }
       }
     },
-    [education, reorderEducation],
+    [education, reorderEducation, tc],
   );
 
   // ─── Delete handler ───────────────────────────────────
@@ -591,7 +591,7 @@ export default function Step3Education() {
       setDeleteId(null);
       toast.success(tc("success"));
     },
-    [removeEducation],
+    [removeEducation, tc],
   );
 
   // ─── Save handler ─────────────────────────────────────
@@ -626,7 +626,7 @@ export default function Step3Education() {
       }
       setEditingId(null);
     },
-    [addEducation, updateEducation],
+    [addEducation, updateEducation, tc],
   );
 
   // ─── Find the entry being edited ──────────────────────

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Globe } from "lucide-react";
 import { useLocale } from "@/i18n/client";
-import { locales, localeLabels, localeFlags, type Locale } from "@/i18n/config";
+import { locales, localeLabels, localeFlags } from "@/i18n/config";
 
 export function LanguageSwitcher() {
   const { locale, setLocale } = useLocale();
@@ -23,9 +23,11 @@ export function LanguageSwitcher() {
   return (
     <div ref={ref} className="relative">
       <button
-        onClick={() => setOpen(!open)}
+        type="button"
+        onClick={() => setOpen((current) => !current)}
         className="flex items-center gap-1.5 p-2 rounded-full hover:bg-muted transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
         aria-label="Switch language"
+        aria-expanded={open}
       >
         <Globe className="w-4 h-4" />
         <span className="hidden sm:inline">{localeFlags[locale]}</span>
@@ -35,6 +37,7 @@ export function LanguageSwitcher() {
           {locales.map((loc) => (
             <button
               key={loc}
+              type="button"
               onClick={() => {
                 setLocale(loc);
                 setOpen(false);

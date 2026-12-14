@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Key,
   Loader2,
@@ -31,22 +31,73 @@ import {
   testSmtpConnection,
   type SmtpConfig,
 } from "@/app/actions/sendEmail";
+import { MAX_EMAIL_ATTACHMENT_BYTES } from "@/lib/email/limits";
 
 const SMTP_STORAGE_KEY = "jlb:smtp:config";
+const SMTP_CHANGE_EVENT = "jlb:smtp:change";
+const DEFAULT_SMTP_CONFIG: SmtpConfig = {
+  host: "", port: 587, user: "", pass: "", secure: false,
+};
+let memorySmtpSnapshot: string | null = null;
+let smtpStorageWriteFailed = false;
 
-function loadSmtpConfig(): SmtpConfig {
-  if (typeof window === "undefined") {
-    return { host: "", port: 587, user: "", pass: "", secure: false };
-  }
+function getSmtpSnapshot(): string | null {
+  if (typeof window === "undefined") return null;
+  if (smtpStorageWriteFailed) return memorySmtpSnapshot;
   try {
-    const stored = localStorage.getItem(SMTP_STORAGE_KEY);
-    if (stored) return JSON.parse(stored);
-  } catch { /* empty */ }
-  return { host: "", port: 587, user: "", pass: "", secure: false };
+    return window.localStorage.getItem(SMTP_STORAGE_KEY);
+  } catch {
+    return memorySmtpSnapshot;
+  }
+}
+
+function getServerSmtpSnapshot(): null {
+  return null;
+}
+
+function parseSmtpConfig(stored: string | null): SmtpConfig {
+  if (!stored) return DEFAULT_SMTP_CONFIG;
+  try {
+    const config: unknown = JSON.parse(stored);
+    if (!config || typeof config !== "object") return DEFAULT_SMTP_CONFIG;
+    const values = config as Record<string, unknown>;
+    return {
+      host: typeof values.host === "string" ? values.host : "",
+      port: typeof values.port === "number" && Number.isFinite(values.port) ? values.port : 587,
+      user: typeof values.user === "string" ? values.user : "",
+      pass: typeof values.pass === "string" ? values.pass : "",
+      secure: typeof values.secure === "boolean" ? values.secure : false,
+    };
+  } catch {
+    return DEFAULT_SMTP_CONFIG;
+  }
+}
+
+function subscribeToSmtp(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SMTP_STORAGE_KEY || event.key === null) {
+      smtpStorageWriteFailed = false;
+      onChange();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(SMTP_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(SMTP_CHANGE_EVENT, onChange);
+  };
 }
 
 function saveSmtpConfig(config: SmtpConfig) {
-  localStorage.setItem(SMTP_STORAGE_KEY, JSON.stringify(config));
+  memorySmtpSnapshot = JSON.stringify(config);
+  try {
+    window.localStorage.setItem(SMTP_STORAGE_KEY, memorySmtpSnapshot);
+    smtpStorageWriteFailed = false;
+  } catch {
+    // Keep the form usable for this page when browser storage is unavailable.
+    smtpStorageWriteFailed = true;
+  }
+  window.dispatchEvent(new Event(SMTP_CHANGE_EVENT));
 }
 
 export function EmailComposer() {
@@ -54,57 +105,48 @@ export function EmailComposer() {
   const { personalData, jobPosting, addTrackerEntry } = useApplicationStore();
 
   // SMTP Config
-  const [smtp, setSmtp] = useState<SmtpConfig>(() => loadSmtpConfig());
+  const smtpSnapshot = useSyncExternalStore(
+    subscribeToSmtp,
+    getSmtpSnapshot,
+    getServerSmtpSnapshot,
+  );
+  const smtp = useMemo(() => parseSmtpConfig(smtpSnapshot), [smtpSnapshot]);
   const [showSmtpConfig, setShowSmtpConfig] = useState(false);
   const [testingConnection, setTestingConnection] = useState(false);
-  const [connectionVerified, setConnectionVerified] = useState(false);
+  const [verifiedSmtp, setVerifiedSmtp] = useState<SmtpConfig | null>(null);
+  const connectionVerified = verifiedSmtp === smtp;
 
   // Email content
   const [to, setTo] = useState("");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [draft, setDraft] = useState<ReturnType<typeof generateEmailContent> | null>(null);
   const [isSending, setIsSending] = useState(false);
 
-  // Apply template on mount
-  useEffect(() => {
-    if (!subject && !body) {
-      const data = {
-        firstName: personalData.firstName || "Max",
-        lastName: personalData.lastName || "Mustermann",
-        jobTitle: jobPosting?.jobTitle || "die ausgeschriebene Stelle",
-        companyName: jobPosting?.companyName || "Ihr Unternehmen",
-        contactPerson: jobPosting?.contactPerson,
-      };
-      const content = generateEmailContent("formal", data);
-      setSubject(content.subject);
-      setBody(content.body);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const templateData = useMemo(() => ({
+    firstName: personalData.firstName || "Max",
+    lastName: personalData.lastName || "Mustermann",
+    jobTitle: jobPosting?.jobTitle || "die ausgeschriebene Stelle",
+    companyName: jobPosting?.companyName || "Ihr Unternehmen",
+    contactPerson: jobPosting?.contactPerson,
+  }), [personalData.firstName, personalData.lastName, jobPosting]);
+  const defaultContent = useMemo(
+    () => generateEmailContent("formal", templateData),
+    [templateData],
+  );
+  // Follow restored application data until the user edits or selects a template.
+  const { subject, body } = draft ?? defaultContent;
 
   const applyTemplate = useCallback(
     (template: EmailTemplate) => {
-      const data = {
-        firstName: personalData.firstName || "Max",
-        lastName: personalData.lastName || "Mustermann",
-        jobTitle: jobPosting?.jobTitle || "die ausgeschriebene Stelle",
-        companyName: jobPosting?.companyName || "Ihr Unternehmen",
-        contactPerson: jobPosting?.contactPerson,
-      };
-      const content = generateEmailContent(template, data);
-      setSubject(content.subject);
-      setBody(content.body);
+      setDraft(generateEmailContent(template, templateData));
       toast.success(t("templateApplied", { name: EMAIL_TEMPLATE_LABELS[template] }));
     },
-    [personalData, jobPosting],
+    [templateData, t],
   );
 
   const updateSmtp = useCallback((updates: Partial<SmtpConfig>) => {
-    setSmtp((prev) => {
-      const next = { ...prev, ...updates };
-      saveSmtpConfig(next);
-      setConnectionVerified(false);
-      return next;
-    });
+    const next = { ...parseSmtpConfig(getSmtpSnapshot()), ...updates };
+    saveSmtpConfig(next);
+    setVerifiedSmtp(null);
   }, []);
 
   const handleTestConnection = useCallback(async () => {
@@ -113,10 +155,12 @@ export function EmailComposer() {
       return;
     }
     setTestingConnection(true);
+    setVerifiedSmtp(null);
     try {
       const result = await testSmtpConnection(smtp);
       if (result.success) {
-        setConnectionVerified(true);
+        // A result only verifies the settings that were actually tested.
+        setVerifiedSmtp(smtp);
         toast.success(t("connectionOk"));
       } else {
         toast.error(`${t("connectionFailed")}: ${result.error}`);
@@ -126,7 +170,7 @@ export function EmailComposer() {
     } finally {
       setTestingConnection(false);
     }
-  }, [smtp]);
+  }, [smtp, t]);
 
   const handleSend = useCallback(async () => {
     if (!smtp.host || !smtp.user || !smtp.pass) {
@@ -151,13 +195,16 @@ export function EmailComposer() {
         const { exportAsPdf } = await import("@/lib/export/pdfExport");
         const state = useApplicationStore.getState();
         const blob = await exportAsPdf(state);
-        const arrayBuffer = await blob.arrayBuffer();
-        pdfBase64 = btoa(
-          new Uint8Array(arrayBuffer).reduce(
-            (data, byte) => data + String.fromCharCode(byte),
-            "",
-          ),
-        );
+        if (blob.size > MAX_EMAIL_ATTACHMENT_BYTES) {
+          toast.error(t("attachmentTooLarge"));
+          return;
+        }
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const chunks: string[] = [];
+        for (let offset = 0; offset < bytes.length; offset += 8192) {
+          chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 8192)));
+        }
+        pdfBase64 = btoa(chunks.join(""));
       } catch {
         toast.error(t("pdfError"));
         setIsSending(false);
@@ -167,7 +214,8 @@ export function EmailComposer() {
       const safeName = [personalData.firstName, personalData.lastName]
         .filter(Boolean)
         .join("_")
-        .replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_");
+        .replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_")
+        .slice(0, 200);
       const fileName = `Bewerbung_${safeName}.pdf`;
 
       const result = await sendApplicationEmail(
@@ -199,7 +247,7 @@ export function EmailComposer() {
     } finally {
       setIsSending(false);
     }
-  }, [smtp, to, subject, body, personalData, jobPosting, addTrackerEntry]);
+  }, [smtp, to, subject, body, personalData, jobPosting, addTrackerEntry, t]);
 
   return (
     <div className="space-y-4">
@@ -209,7 +257,7 @@ export function EmailComposer() {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => setShowSmtpConfig(!showSmtpConfig)}
+          onClick={() => setShowSmtpConfig((current) => !current)}
           className="gap-1.5"
         >
           <Server className="h-4 w-4" />
@@ -265,6 +313,9 @@ export function EmailComposer() {
               <Label className="text-xs">{t("smtpPort")}</Label>
               <Input
                 type="number"
+                min={1}
+                max={65535}
+                step={1}
                 placeholder="587"
                 value={smtp.port}
                 onChange={(e) => updateSmtp({ port: Number(e.target.value) })}
@@ -357,8 +408,9 @@ export function EmailComposer() {
         </div>
 
         <div className="space-y-1">
-          <Label className="text-sm">{t("to")}</Label>
+          <Label htmlFor="email-to" className="text-sm">{t("to")}</Label>
           <Input
+            id="email-to"
             type="email"
             placeholder="bewerbung@firma.de"
             value={to}
@@ -367,21 +419,31 @@ export function EmailComposer() {
         </div>
 
         <div className="space-y-1">
-          <Label className="text-sm">{t("subject")}</Label>
+          <Label htmlFor="email-subject" className="text-sm">{t("subject")}</Label>
           <Input
+            id="email-subject"
             placeholder="Bewerbung als..."
+            maxLength={200}
             value={subject}
-            onChange={(e) => setSubject(e.target.value)}
+            onChange={(event) => {
+              const subject = event.target.value;
+              setDraft((current) => ({ ...(current ?? defaultContent), subject }));
+            }}
           />
         </div>
 
         <div className="space-y-1">
-          <Label className="text-sm">{t("body")}</Label>
+          <Label htmlFor="email-body" className="text-sm">{t("body")}</Label>
           <Textarea
+            id="email-body"
             placeholder="Sehr geehrte Damen und Herren..."
+            maxLength={50_000}
             rows={5}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(event) => {
+              const body = event.target.value;
+              setDraft((current) => ({ ...(current ?? defaultContent), body }));
+            }}
           />
         </div>
 

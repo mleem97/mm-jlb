@@ -3,7 +3,8 @@
 import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { SiLinkedin, SiXing } from "react-icons/si";
+import { SiXing } from "react-icons/si";
+import { FaLinkedin as SiLinkedin } from "react-icons/fa6";
 import { toast } from "sonner";
 import { Upload, FileText, Loader2 } from "lucide-react";
 

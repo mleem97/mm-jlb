@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Award,
@@ -221,7 +221,8 @@ function CertificateForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
+    getValues,
     setValue,
     formState: { errors },
   } = useForm<CertificateFormData>({
@@ -242,8 +243,8 @@ function CertificateForm({
     }
   }, [certificate?.attachmentId]);
 
-  const issueDateValue = watch("issueDate");
-  const expiryDateValue = watch("expiryDate");
+  const issueDateValue = useWatch({ control, name: "issueDate" });
+  const expiryDateValue = useWatch({ control, name: "expiryDate" });
 
   const issueMonth = issueDateValue?.slice(5, 7) ?? "";
   const issueYear = issueDateValue?.slice(0, 4) ?? "";
@@ -351,7 +352,7 @@ function CertificateForm({
                   }
                 }}
                 onFocus={() => {
-                  const val = watch("name");
+                  const val = getValues("name");
                   if (val && val.length >= 2) {
                     const filtered = certificateSuggestions
                       .filter((c) =>
@@ -698,7 +699,7 @@ function ProjectForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors },
   } = useForm<ProjectFormData>({
@@ -707,9 +708,9 @@ function ProjectForm({
     mode: "onChange",
   });
 
-  const descriptionValue = watch("description") ?? "";
-  const startDateValue = watch("startDate");
-  const endDateValue = watch("endDate");
+  const descriptionValue = useWatch({ control, name: "description" }) ?? "";
+  const startDateValue = useWatch({ control, name: "startDate" });
+  const endDateValue = useWatch({ control, name: "endDate" });
 
   const startMonth = startDateValue?.slice(5, 7) ?? "";
   const startYear = startDateValue?.slice(0, 4) ?? "";
@@ -995,7 +996,7 @@ export default function Step5CertificatesProjects() {
       setDeleteCertId(null);
       toast.success(tc("success"));
     },
-    [certificates, removeCertificate],
+    [certificates, removeCertificate, tc],
   );
 
   const handleSaveCert = useCallback(
@@ -1048,7 +1049,7 @@ export default function Step5CertificatesProjects() {
       }
       setEditingCertId(null);
     },
-    [addCertificate, updateCertificate, addAttachment],
+    [addCertificate, updateCertificate, addAttachment, tc],
   );
 
   // ─── Project handlers ────────────────────────────────
@@ -1058,7 +1059,7 @@ export default function Step5CertificatesProjects() {
       setDeleteProjId(null);
       toast.success(tc("success"));
     },
-    [removeProject],
+    [removeProject, tc],
   );
 
   const handleSaveProj = useCallback(
@@ -1095,7 +1096,7 @@ export default function Step5CertificatesProjects() {
       }
       setEditingProjId(null);
     },
-    [addProject, updateProject],
+    [addProject, updateProject, tc],
   );
 
   // ─── Find the entry being edited ──────────────────────
