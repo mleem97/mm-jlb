@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step6CoverLetter from "@/app/(builder)/phases/steps/Step6CoverLetter";
+
+export const metadata: Metadata = { title: "Anschreiben" };
 
 export default function CoverLetterPage() {
   return (

@@ -2,14 +2,11 @@
 
 import { cn } from "@/lib/utils";
 
-const maxWidthMap = {
-  sm: "max-w-screen-sm",
-  md: "max-w-screen-md",
-  lg: "max-w-screen-lg",
-  xl: "max-w-screen-xl",
-} as const;
-
-type MaxWidth = keyof typeof maxWidthMap;
+type MaxWidth = "sm" | "md" | "lg" | "xl";
+const maxWidthMap = new Map<MaxWidth, string>([
+  ["sm", "max-w-screen-sm"], ["md", "max-w-screen-md"],
+  ["lg", "max-w-screen-lg"], ["xl", "max-w-screen-xl"],
+]);
 
 interface ResponsiveContainerProps {
   maxWidth?: MaxWidth;
@@ -28,7 +25,7 @@ export function ResponsiveContainer({
     <div
       className={cn(
         "mx-auto w-full",
-        maxWidthMap[maxWidth],
+        maxWidthMap.get(maxWidth) ?? "max-w-screen-xl",
         padding && "px-4 sm:px-6 lg:px-8",
         className,
       )}

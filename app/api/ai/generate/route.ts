@@ -7,6 +7,8 @@ import {
 } from "ai";
 import { z } from "zod";
 import { createAIModel } from "@/lib/ai/providers";
+import { auth, ServerAccessError } from "@/lib/security/serverAccess";
+import { readJsonBody, RequestBodyError } from "@/lib/security/requestBody";
 
 const MAX_REQUEST_BYTES = 256 * 1024;
 const responseHeaders = { "Cache-Control": "no-store" };
@@ -35,53 +37,6 @@ const requestSchema = z.object({
   }
 });
 
-class RequestBodyError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-  }
-}
-
-async function readRequestBody(req: Request): Promise<unknown> {
-  if (!/^application\/json\b/i.test(req.headers.get("content-type") ?? "")) {
-    throw new RequestBodyError("Die Anfrage muss JSON enthalten.", 415);
-  }
-  if (Number(req.headers.get("content-length")) > MAX_REQUEST_BYTES) {
-    throw new RequestBodyError("Die Anfrage ist zu groß (maximal 256 KiB).", 413);
-  }
-  if (!req.body) throw new RequestBodyError("Die Anfrage enthält kein gültiges JSON.", 400);
-
-  // Enforce the limit for chunked bodies too, before allocating the full JSON string.
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_REQUEST_BYTES) {
-        await reader.cancel();
-        throw new RequestBodyError("Die Anfrage ist zu groß (maximal 256 KiB).", 413);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new RequestBodyError("Die Anfrage enthält kein gültiges JSON.", 400);
-  }
-}
-
 function safeProviderError(error: unknown): { error: string; status: number } {
   if (APICallError.isInstance(error)) {
     if (error.statusCode === 401 || error.statusCode === 403) {
@@ -102,7 +57,8 @@ function safeProviderError(error: unknown): { error: string; status: number } {
 
 export async function POST(req: Request) {
   try {
-    const parsed = requestSchema.safeParse(await readRequestBody(req));
+    await auth(req);
+    const parsed = requestSchema.safeParse(await readJsonBody(req, MAX_REQUEST_BYTES, "256 KiB"));
     if (!parsed.success) {
       return Response.json(
         { error: "Ungültige KI-Anfrage. Bitte prüfe Anbieter, Modell, API-Key, Adresse und Eingabetexte." },
@@ -140,7 +96,7 @@ export async function POST(req: Request) {
       }),
     });
   } catch (error) {
-    const failure = error instanceof RequestBodyError
+    const failure = error instanceof RequestBodyError || error instanceof ServerAccessError
       ? { error: error.message, status: error.status }
       : safeProviderError(error);
     return Response.json({ error: failure.error }, { status: failure.status, headers: responseHeaders });

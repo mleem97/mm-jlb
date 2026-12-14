@@ -1,7 +1,8 @@
-"use client";
+import type { Metadata } from "next";
+import WelcomeClient from "@/app/(builder)/phases/welcome/WelcomeClient";
 
-import WelcomePage from "@/app/(builder)/phases/welcome/page";
+export const metadata: Metadata = { title: "Bewerbung starten oder importieren" };
 
 export default function IntroPage() {
-  return <WelcomePage />;
+  return <WelcomeClient />;
 }

@@ -45,7 +45,24 @@ Die Anwendung benötigt keine Registrierung, keine serverseitige Datenbank und k
 - Beim E-Mail-Versand werden SMTP-Zugangsdaten und Anhänge für den Versand an den selbst gehosteten Server übertragen.
 - Die Anwendung speichert diese Zugangsdaten nicht in einer serverseitigen Datenbank. Reverse Proxies, Plattform-Logs oder eigene Infrastruktur können jedoch Metadaten protokollieren.
 
-> Für öffentlich erreichbare Instanzen wird ein vorgeschalteter Zugriffsschutz empfohlen. Die Anwendung besitzt derzeit keine integrierte Benutzerverwaltung, Mandantentrennung oder Rate-Limits.
+Die optionalen Serverfunktionen benötigen einen vom Betreiber festgelegten Zugangsschlüssel. Beide SMTP-Server-Actions und der KI-Endpunkt prüfen die Freigabe auf dem Server, bevor eine Verbindung aufgebaut wird. Diese gemeinsame Instanzfreigabe ist keine Benutzerverwaltung oder Mandantentrennung. Berechtigte Nutzer dürfen auch interne SMTP- und Ollama-Ziele verwenden; der Schlüssel gehört deshalb ausschließlich in vertrauenswürdige Hände.
+
+### Serverfunktionen freischalten
+
+1. `.env.example` nach `.env.local` kopieren; bei Docker Compose stattdessen `.env` verwenden.
+2. Einen zufälligen Schlüssel lokal erzeugen:
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+3. Den Wert als **`JLB_SERVER_ACCESS_KEY`** hinterlegen. Mindestens 32 Zeichen sind erforderlich; ein zufälliger Schlüssel ist einer selbst gewählten Zeichenfolge vorzuziehen.
+4. Für Deployments **`JLB_PUBLIC_ORIGIN`** auf die exakt verwendete Adresse ohne Pfad setzen, etwa `https://bewerbung.example.org`. Bei lokalem Loopback-Betrieb kann die Origin automatisch ermittelt werden.
+5. Den Server neu starten und den Schlüssel in den KI- oder E-Mail-Einstellungen unter **Serverzugang** eingeben.
+
+Die Freigabe gilt acht Stunden und wird als signiertes, origin-gebundenes HttpOnly-/SameSite-Strict-Cookie gespeichert. Unter HTTPS sind zusätzlich `Secure` und der `__Host-`-Präfix aktiv. Der Zugangsschlüssel selbst wird nicht in localStorage gespeichert. Eine Schlüsselrotation macht bestehende Sitzungen ungültig. Das Entsperren ist auf 20 Versuche je Minute und Serverprozess begrenzt; dies ersetzt keine instanzübergreifende Begrenzung am Reverse Proxy.
+
+Ohne konfigurierten Schlüssel bleiben Bearbeitung, Tracker und lokale Exporte verfügbar. KI und SMTP zeigen dann einen verständlichen Hinweis zur fehlenden Betreiberfreigabe. **Bestehende Deployments müssen diese beiden Variablen setzen, um die Serverfunktionen nach dem Update weiterzuverwenden.**
 
 ## Lokale Entwicklung
 
@@ -75,7 +92,9 @@ Anschließend ist die Anwendung unter [http://localhost:3000](http://localhost:3
 | `pnpm dev` | Entwicklungsserver starten |
 | `pnpm build` | Produktions-Build mit Turbopack und Service Worker erstellen |
 | `pnpm start` | Standalone-Server des Produktions-Builds starten |
-| `pnpm lint` | ESLint ausführen |
+| `pnpm lint` | TypeScript-bewusstes ESLint einschließlich Promise- und Callback-Prüfung |
+| `pnpm doctor` | Vollständige lokale React-Quellcodeprüfung ohne Score-/Socket-Netzwerkaufrufe |
+| `pnpm audit` | Abhängigkeiten über die Advisory-Datenbank prüfen |
 | `pnpm type-check` | TypeScript prüfen |
 | `pnpm test:unit` | Unit-Tests einmalig ausführen |
 | `pnpm test:unit:watch` | Unit-Tests im Watch-Modus ausführen |
@@ -138,7 +157,7 @@ docker run -d \
 5. Als Healthcheck-Pfad `/api/health` konfigurieren.
 6. Domain und HTTPS konfigurieren und das Deployment starten.
 
-Für den normalen Betrieb sind keine serverseitigen Secrets oder Datenbankvariablen erforderlich. KI-Keys und SMTP-Zugänge werden von den Benutzern in der Oberfläche hinterlegt.
+Für den lokalen Editor werden keine serverseitigen Secrets oder Datenbankvariablen benötigt. `JLB_PUBLIC_ORIGIN` in Coolify als Build- und Laufzeitvariable auf die öffentliche Origin setzen: Die beim Build erzeugten Social-Preview-URLs und die Serverfreigabe verwenden dieselbe Adresse. Für KI und SMTP zusätzlich `JLB_SERVER_ACCESS_KEY` ausschließlich als Laufzeitvariable setzen. Provider-Keys und SMTP-Zugänge werden weiterhin in der Oberfläche hinterlegt.
 
 ## Deployment auf Dokploy
 
@@ -147,7 +166,7 @@ Für den normalen Betrieb sind keine serverseitigen Secrets oder Datenbankvariab
 3. Den Service `app` verwenden und die Domain auf Container-Port `3000` routen.
 4. Deployment starten und `/api/health` als Healthcheck verwenden.
 
-Es wird kein Volume benötigt, weil die Anwendung keine serverseitigen Bewerbungsdaten persistiert. Dokploy-Umgebungsvariablen werden nur benötigt, wenn `APP_PORT` für eine direkte Host-Port-Bindung angepasst werden soll.
+Es wird kein Volume benötigt, weil die Anwendung keine serverseitigen Bewerbungsdaten persistiert. `JLB_PUBLIC_ORIGIN` in der Compose-Umgebung setzen; Compose übergibt die öffentliche Adresse an Build und Laufzeit. Für KI und SMTP zusätzlich `JLB_SERVER_ACCESS_KEY` setzen; dieser Schlüssel wird ausschließlich zur Laufzeit übergeben. `APP_PORT` passt bei Bedarf die direkte Host-Port-Bindung an.
 
 ## Datenhaltung und Backups
 
@@ -301,3 +320,14 @@ Dieses Projekt steht unter der **MIT License**. Siehe [`LICENSE`](./LICENSE).
 ---
 
 **Job Letter Builder — Bewerbungsunterlagen unter eigener Kontrolle.**
+
+
+## Backups und Import
+
+JSON-Backups enthalten auch unvollständige Entwürfe, Dokumentauswahl, Layout, Exportoptionen und Tracker. ZIP-Backups ergänzen die tatsächlichen Dateien. Jede Datei bekommt einen stabilen ID-Pfad; gleichnamige Anhänge überschreiben sich nicht. Zertifikatsreferenzen bleiben beim Import erhalten. Fehlende Dateien werden vor dem Export gemeldet.
+
+Die Grenzen gelten auf beiden Seiten: 10 MiB je Anhang, 50 MiB Anhänge insgesamt, 2 MiB JSON/CSV, 52 MiB entpackter Gesamtinhalt und 53 MiB ZIP-Datei. Der Import akzeptiert höchstens 200 Einträge; der Export verwendet keine zusätzlichen Verzeichniseinträge und lässt deshalb höchstens 199 Anhänge plus Bewerbungs-JSON zu. Die Extraktion prüft die tatsächliche Datenmenge während des Lesens. PDF-Import speichert eine Datei als Anhang; eine automatische OCR-Übernahme der Lebenslaufdaten ist derzeit nicht implementiert.
+
+## Statische Analyse
+
+React Doctor ist auf eine konkrete Version festgelegt. `pnpm doctor` prüft den vollständigen Quellcode lokal; Fehler blockieren die CI. Der zusätzliche Socket.dev-Dienst und die Score-/Share-Funktionen sind deaktiviert, die Quellenprüfung bleibt aktiv. Abhängigkeiten werden separat durch `pnpm audit` geprüft. Eng begründete Ausnahmen und die Zuordnung zum Issue-Backlog stehen in [docs/issue-resolution-2026-12.md](./docs/issue-resolution-2026-12.md).

@@ -25,9 +25,10 @@ function supportsWebP(): boolean {
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Bild konnte nicht geladen werden"));
-    img.src = URL.createObjectURL(file);
+    const url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Bild konnte nicht geladen werden")); };
+    img.src = url;
   });
 }
 
@@ -62,9 +63,6 @@ export async function compressImage(file: File): Promise<string> {
   }
 
   ctx.drawImage(img, 0, 0, width, height);
-
-  // Clean up object URL
-  URL.revokeObjectURL(img.src);
 
   const mimeType = supportsWebP() ? "image/webp" : "image/jpeg";
 
@@ -103,7 +101,7 @@ function fileToDataUrl(file: File): Promise<string> {
     reader.onload = () => {
       resolve(typeof reader.result === "string" ? reader.result : "");
     };
-    reader.onerror = () => reject(new Error("Datei konnte nicht gelesen werden"));
+    reader.onerror = () => { reject(new Error("Datei konnte nicht gelesen werden")); };
     reader.readAsDataURL(file);
   });
 }

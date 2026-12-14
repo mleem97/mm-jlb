@@ -52,7 +52,7 @@ describe("data deletion failure reporting", () => {
     window.localStorage.setItem("jlb:ai:apiKey", "private-key");
     window.localStorage.setItem("jlb:smtp:config", "private-smtp-settings");
     confirmDeletion();
-    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("deleteFailed"));
+    await waitFor(() => { expect(mocks.error).toHaveBeenCalledWith("deleteFailed"); });
     expect(mocks.success).not.toHaveBeenCalled();
     expect(window.localStorage.getItem("jlb:ai:apiKey")).toBeNull();
     expect(window.localStorage.getItem("jlb:smtp:config")).toBeNull();
@@ -64,7 +64,7 @@ describe("data deletion failure reporting", () => {
     window.localStorage.setItem("jlb:ai:apiKey", "private-key");
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => { throw new Error("Storage blocked"); });
     confirmDeletion();
-    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("deleteFailed"));
+    await waitFor(() => { expect(mocks.error).toHaveBeenCalledWith("deleteFailed"); });
     expect(mocks.clearApplications).toHaveBeenCalledOnce();
     expect(mocks.clearAttachments).toHaveBeenCalledOnce();
     expect(mocks.success).not.toHaveBeenCalled();

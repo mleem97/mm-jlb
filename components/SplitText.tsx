@@ -1,182 +1,70 @@
 "use client";
 
-import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText as GSAPSplitText } from 'gsap/SplitText';
-import { useGSAP } from '@gsap/react';
-
-gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
+import { useRef, useEffect, useState, useCallback, type CSSProperties } from "react";
+import { useGSAP } from "@gsap/react";
+import type { gsap } from "gsap";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { getScrollStart, startSplitAnimation } from "@/lib/animation/splitText";
 
 export interface SplitTextProps {
   text: string;
   className?: string;
   delay?: number;
   duration?: number;
-  ease?: string | ((t: number) => number);
-  splitType?: 'chars' | 'words' | 'lines' | 'words, chars';
+  ease?: string | ((progress: number) => number);
+  splitType?: "chars" | "words" | "lines" | "words, chars";
   from?: gsap.TweenVars;
   to?: gsap.TweenVars;
   threshold?: number;
   rootMargin?: string;
-  tag?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span';
-  textAlign?: React.CSSProperties['textAlign'];
+  tag?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span";
+  textAlign?: CSSProperties["textAlign"];
   onLetterAnimationComplete?: () => void;
 }
 
-const SplitText: React.FC<SplitTextProps> = ({
-  text,
-  className = '',
-  delay = 50,
-  duration = 1.25,
-  ease = 'power3.out',
-  splitType = 'chars',
-  from = { opacity: 0, y: 40 },
-  to = { opacity: 1, y: 0 },
-  threshold = 0.1,
-  rootMargin = '-100px',
-  tag = 'p',
-  textAlign = 'center',
-  onLetterAnimationComplete
-}) => {
-  const ref = useRef<HTMLElement | null>(null);
-  const setElement = useCallback((element: HTMLElement | null) => {
-    ref.current = element;
-  }, []);
-  const animationCompletedRef = useRef(false);
-  const onCompleteRef = useRef(onLetterAnimationComplete);
-  const [fontsLoaded, setFontsLoaded] = useState<boolean>(false);
+const DEFAULT_FROM = { opacity: 0, y: 40 };
+const DEFAULT_TO = { opacity: 1, y: 0 };
 
-  // Keep callback ref updated
-  useEffect(() => {
-    onCompleteRef.current = onLetterAnimationComplete;
-  }, [onLetterAnimationComplete]);
-
+function useFontsReady() {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
-    document.fonts.ready.then(() => {
-      if (active) setFontsLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
+    const finish = () => { if (active) setReady(true); };
+    void (document.fonts?.ready ?? Promise.resolve()).then(finish, finish);
+    return () => { active = false; };
   }, []);
+  return ready;
+}
 
-  useGSAP(
-    () => {
-      if (!ref.current || !text || !fontsLoaded) return;
-      // Prevent re-animation if already completed
-      if (animationCompletedRef.current) return;
-      const el = ref.current as HTMLElement & {
-        _rbsplitInstance?: GSAPSplitText;
-      };
+export default function SplitText({
+  text, className = "", delay = 50, duration = 1.25, ease = "power3.out",
+  splitType = "chars", from = DEFAULT_FROM, to = DEFAULT_TO, threshold = 0.1,
+  rootMargin = "-100px", tag: Tag = "p", textAlign = "center", onLetterAnimationComplete,
+}: SplitTextProps) {
+  const elementRef = useRef<HTMLElement | null>(null);
+  const completionRef = useRef(onLetterAnimationComplete);
+  const setElement = useCallback((element: HTMLElement | null) => { elementRef.current = element; }, []);
+  const fontsReady = useFontsReady();
+  const reducedMotion = useReducedMotion();
+  useEffect(() => { completionRef.current = onLetterAnimationComplete; }, [onLetterAnimationComplete]);
 
-      if (el._rbsplitInstance) {
-        try {
-          el._rbsplitInstance.revert();
-        } catch {
-          // A previous GSAP context may already have reverted the split.
-        }
-        el._rbsplitInstance = undefined;
-      }
-
-      const startPct = (1 - threshold) * 100;
-      const marginMatch = /^(-?\d+(?:\.\d+)?)(px|em|rem|%)?$/.exec(rootMargin);
-      const marginValue = marginMatch ? parseFloat(marginMatch[1]) : 0;
-      const marginUnit = marginMatch ? marginMatch[2] || 'px' : 'px';
-      const sign =
-        marginValue === 0
-          ? ''
-          : marginValue < 0
-            ? `-=${Math.abs(marginValue)}${marginUnit}`
-            : `+=${marginValue}${marginUnit}`;
-      const start = `top ${startPct}%${sign}`;
-      let targets: Element[] = [];
-      const assignTargets = (self: GSAPSplitText) => {
-        if (splitType.includes('chars') && (self as GSAPSplitText).chars?.length)
-          targets = (self as GSAPSplitText).chars;
-        if (!targets.length && splitType.includes('words') && self.words.length) targets = self.words;
-        if (!targets.length && splitType.includes('lines') && self.lines.length) targets = self.lines;
-        if (!targets.length) targets = self.chars || self.words || self.lines;
-      };
-      const splitInstance = new GSAPSplitText(el, {
-        type: splitType,
-        smartWrap: true,
-        autoSplit: splitType === 'lines',
-        linesClass: 'split-line',
-        wordsClass: 'split-word',
-        charsClass: 'split-char',
-        reduceWhiteSpace: false,
-        onSplit: (self: GSAPSplitText) => {
-          assignTargets(self);
-          return gsap.fromTo(
-            targets,
-            { ...from },
-            {
-              ...to,
-              duration,
-              ease,
-              stagger: delay / 1000,
-              scrollTrigger: {
-                trigger: el,
-                start,
-                once: true,
-                fastScrollEnd: true,
-                anticipatePin: 0.4
-              },
-              onComplete: () => {
-                animationCompletedRef.current = true;
-                onCompleteRef.current?.();
-              },
-              willChange: 'transform, opacity',
-              force3D: true
-            }
-          );
-        }
-      });
-      el._rbsplitInstance = splitInstance;
-      return () => {
-        ScrollTrigger.getAll().forEach(st => {
-          if (st.trigger === el) st.kill();
-        });
-        try {
-          splitInstance.revert();
-        } catch {
-          // React and GSAP may both clean up a previously reverted split.
-        }
-        el._rbsplitInstance = undefined;
-      };
-    },
-    {
-      dependencies: [
-        text,
-        delay,
-        duration,
-        ease,
-        splitType,
-        JSON.stringify(from),
-        JSON.stringify(to),
-        threshold,
-        rootMargin,
-        fontsLoaded
-      ],
-      scope: ref
-    }
-  );
-
-  const style: React.CSSProperties = {
-    textAlign,
-    wordWrap: 'break-word',
-    willChange: 'transform, opacity'
-  };
-  const classes = `split-parent overflow-hidden inline-block whitespace-normal ${className}`;
-  const Tag = tag;
+  useGSAP(() => {
+    const element = elementRef.current;
+    if (!element || !text || !fontsReady || reducedMotion) return;
+    return startSplitAnimation(element, {
+      splitType, from, to, duration, ease, delay, start: getScrollStart(threshold, rootMargin),
+      onComplete: () => { completionRef.current?.(); },
+    });
+  }, {
+    scope: elementRef,
+    revertOnUpdate: true,
+    dependencies: [text, delay, duration, ease, splitType, from, to, threshold, rootMargin, fontsReady, reducedMotion],
+  });
 
   return (
-    <Tag ref={setElement} style={style} className={classes}>
+    <Tag ref={setElement} style={{ textAlign, wordWrap: "break-word" }}
+      className={`split-parent overflow-hidden inline-block whitespace-normal ${className}`}>
       {text}
     </Tag>
   );
-};
-
-export default SplitText;
+}

@@ -12,8 +12,8 @@ export interface EmailTemplateData {
 
 export type EmailTemplate = "formal" | "modern";
 
-const templates: Record<EmailTemplate, (data: EmailTemplateData) => { subject: string; body: string }> = {
-  formal: (data) => ({
+function formalTemplate(data: EmailTemplateData): { subject: string; body: string } {
+  return {
     subject: `Bewerbung als ${data.jobTitle} – ${data.firstName} ${data.lastName}`,
     body: `Sehr geehrte${data.contactPerson ? ` ${data.contactPerson}` : " Damen und Herren"},
 
@@ -23,8 +23,11 @@ Ich freue mich auf Ihre Rückmeldung und stehe für Rückfragen gerne zur Verfü
 
 Mit freundlichen Grüßen
 ${data.firstName} ${data.lastName}`,
-  }),
-  modern: (data) => ({
+  };
+}
+
+function modernTemplate(data: EmailTemplateData): { subject: string; body: string } {
+  return {
     subject: `Bewerbung: ${data.jobTitle} bei ${data.companyName} – ${data.firstName} ${data.lastName}`,
     body: `Guten Tag${data.contactPerson ? ` ${data.contactPerson}` : ""},
 
@@ -34,14 +37,31 @@ Für ein persönliches Gespräch stehe ich Ihnen gerne zur Verfügung.
 
 Beste Grüße
 ${data.firstName} ${data.lastName}`,
-  }),
-};
+  };
+}
 
 export function generateEmailContent(
   template: EmailTemplate,
   data: EmailTemplateData,
 ): { subject: string; body: string } {
-  return templates[template](data);
+  switch (template) {
+    case "formal": return formalTemplate(data);
+    case "modern": return modernTemplate(data);
+    default: throw new Error("Unbekannte E-Mail-Vorlage.");
+  }
+}
+
+export const EMAIL_TEMPLATE_OPTIONS = [
+  { value: "formal", label: "Formell" },
+  { value: "modern", label: "Modern" },
+] as const;
+
+export function getEmailTemplateLabel(template: EmailTemplate): string {
+  switch (template) {
+    case "formal": return "Formell";
+    case "modern": return "Modern";
+    default: throw new Error("Unbekannte E-Mail-Vorlage.");
+  }
 }
 
 export const EMAIL_TEMPLATE_LABELS: Record<EmailTemplate, string> = {

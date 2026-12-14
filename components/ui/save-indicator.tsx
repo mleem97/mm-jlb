@@ -9,6 +9,7 @@ import { formatRelativeTime } from "@/lib/utils/relativeTime";
 
 export function SaveIndicator() {
   const lastSaved = useApplicationStore((s) => s.lastSaved);
+  const saveError = useApplicationStore((s) => s.saveError);
   const saveToIndexedDB = useApplicationStore((s) => s.saveToIndexedDB);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -21,15 +22,17 @@ export function SaveIndicator() {
     };
     update();
     const interval = setInterval(update, 5000);
-    return () => clearInterval(interval);
+    return () => { clearInterval(interval); };
   }, [lastSaved]);
 
   const handleManualSave = useCallback(async () => {
     setIsSaving(true);
     try {
       await saveToIndexedDB();
+    } catch {
+      // The store exposes the failed write through saveError for every subscriber.
     } finally {
-      setTimeout(() => setIsSaving(false), 600);
+      setIsSaving(false);
     }
   }, [saveToIndexedDB]);
 
@@ -43,7 +46,8 @@ export function SaveIndicator() {
         </span>
       )}
 
-      {relativeText && (
+      {saveError && <span role="alert" className="text-destructive">Speichern fehlgeschlagen. Bitte erneut versuchen.</span>}
+      {!saveError && relativeText && (
         <span className="hidden sm:inline">
           Gespeichert {relativeText}
         </span>
@@ -52,7 +56,7 @@ export function SaveIndicator() {
       <Button
         variant="ghost"
         size="sm"
-        onClick={handleManualSave}
+        onClick={() => { void handleManualSave(); }}
         disabled={isSaving}
         className="h-8 gap-1.5 text-xs"
       >

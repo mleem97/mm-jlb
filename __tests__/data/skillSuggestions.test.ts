@@ -97,7 +97,7 @@ describe("skillSuggestions", () => {
   it("should have subcategories on all skills", () => {
     for (const s of allSkillSuggestions) {
       expect(s.subcategory).toBeDefined();
-      expect(s.subcategory!.length).toBeGreaterThan(0);
+      expect(s.subcategory?.length ?? 0).toBeGreaterThan(0);
     }
   });
 

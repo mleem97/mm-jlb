@@ -23,7 +23,7 @@ vi.mock("@/i18n/client", () => ({ useTranslations: () => mocks.translate }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: mocks.toastError } }));
 vi.mock("motion/react", () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => children,
-  motion: {
+  m: {
     div: ({ children, className }: { children?: ReactNode; className?: string }) => (
       <div className={className}>{children}</div>
     ),

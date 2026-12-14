@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { contactHref, decodeContact } from "@/lib/utils/contactLinks";
 
 type ObfuscatedTextProps = {
   encoded: string;
@@ -22,7 +23,8 @@ export function ObfuscatedText({
   asLinkType,
 }: ObfuscatedTextProps) {
   const [revealed, setRevealed] = useState(false);
-  const decoded = revealed ? atob(encoded) : "";
+  const decoded = revealed ? decodeContact(encoded) : "";
+  const href = asLinkType ? contactHref(asLinkType, decoded) : undefined;
   const content = multiline ? (
     <span className="whitespace-pre-line">{decoded}</span>
   ) : (
@@ -33,9 +35,9 @@ export function ObfuscatedText({
     <span className={className}>
       {label ? <span className="font-medium text-foreground">{label} </span> : null}
       {revealed ? (
-        asLinkType ? (
+        href ? (
           <a
-            href={`${asLinkType}:${decoded}`}
+            href={href}
             className="text-indigo-500 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background rounded-sm"
           >
             {content}
@@ -46,7 +48,7 @@ export function ObfuscatedText({
       ) : (
         <button
           type="button"
-          onClick={() => setRevealed(true)}
+          onClick={() => { setRevealed(true); }}
           className="text-indigo-500 hover:text-indigo-600 underline decoration-dotted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background rounded-sm"
         >
           {revealLabel}
@@ -74,13 +76,12 @@ export function ObfuscatedAction({
   size,
 }: ObfuscatedActionProps) {
   const handleClick = () => {
-    const decoded = atob(encoded);
-    // These protocols open the user's mail or phone app, outside Next routing.
-    if (actionType === "mailto") {
-      window.location.href = `mailto:${decoded}`;
-    } else {
-      window.location.href = `tel:${decoded}`;
-    }
+    const href = contactHref(actionType, decodeContact(encoded));
+    if (!href) return;
+    // A validated contact URL opens the user's chosen mail or telephone handler.
+    const link = document.createElement("a");
+    link.href = href;
+    link.click();
   };
 
   return (

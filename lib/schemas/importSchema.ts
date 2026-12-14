@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { documentSelectionSchema, layoutConfigSchema } from "./layoutConfigSchema";
+import { isSafeArchivePath } from "@/lib/importers/archivePath";
 
 // ─── Personal Data ──────────────────────────────────────────
 const personalAddressSchema = z.object({
@@ -176,23 +178,55 @@ const attachmentSchema = z.object({
   fileSize: z.number().positive(),
   category: attachmentCategoryEnum,
   addedAt: z.string(),
+  archivePath: z.string().max(1024).refine(isSafeArchivePath, "Ungültiger Archivpfad").optional(),
+});
+
+// Imports restore drafts, so completion rules belong to the editing forms.
+// The boundary still requires the expected structure and bounds all draft text.
+const draftText = z.string().max(100_000);
+const draftPersonalDataSchema = personalDataSchema.extend({
+  firstName: draftText, lastName: draftText, email: draftText, phone: draftText,
+  address: z.object({ street: draftText, zip: draftText, city: draftText, country: draftText }),
+  linkedInUrl: draftText.optional(), portfolioUrl: draftText.optional(),
+  photo: z.string().max(2 * 1024 * 1024).optional(),
+});
+const draftWorkExperienceSchema = workExperienceSchema.extend({ company: draftText, jobTitle: draftText, startDate: draftText });
+const draftEducationSchema = educationSchema.extend({ institution: draftText, startDate: draftText });
+const draftCertificateSchema = certificateSchema.extend({ name: draftText, issuingOrganization: draftText, issueDate: draftText });
+const draftProjectSchema = projectSchema.extend({ name: draftText, startDate: draftText });
+const draftJobPostingSchema = jobPostingSchema.extend({ companyName: draftText, jobTitle: draftText });
+const exportFormatSchema = z.enum(["pdf", "zip", "json"]);
+const exportConfigSchema = z.object({ format: exportFormatSchema, pdfMode: z.enum(["single", "bundle"]), includeAttachments: z.boolean() });
+const trackerEntrySchema = z.object({
+  id: z.string().min(1).max(1024), companyName: draftText, jobTitle: draftText, appliedAt: draftText,
+  status: z.enum(["entwurf", "gesendet", "antwort", "absage", "zusage"]),
+  reminderDate: draftText.optional(), notes: draftText.optional(), exportFormat: exportFormatSchema.optional(),
 });
 
 // ─── Full Application Import Schema ────────────────────────
 export const applicationImportSchema = z.object({
-  version: z.string().min(1, "Version ist erforderlich"),
+  version: z.string().min(1, "Version ist erforderlich").max(100),
   exportedAt: z.string().optional(),
-  personalData: personalDataSchema,
-  workExperience: z.array(workExperienceSchema).default([]),
-  education: z.array(educationSchema).default([]),
-  skills: z.array(skillSchema).default([]),
-  languages: z.array(languageSchema).default([]),
-  certificates: z.array(certificateSchema).default([]),
-  projects: z.array(projectSchema).default([]),
-  jobPosting: jobPostingSchema.optional(),
-  coverLetter: coverLetterSchema.optional(),
-  coverLetterMeta: coverLetterMetaSchema.optional(),
-  attachments: z.array(attachmentSchema).default([]),
+  applicationName: draftText.optional(),
+  currentStep: z.number().int().min(1).max(10).optional(),
+  totalSteps: z.number().int().min(1).max(10).optional(),
+  lastSaved: z.iso.datetime().nullable().optional(),
+  isValid: z.boolean().optional(),
+  personalData: draftPersonalDataSchema,
+  workExperience: z.array(draftWorkExperienceSchema).max(1000).default([]),
+  education: z.array(draftEducationSchema).max(1000).default([]),
+  skills: z.array(skillSchema).max(1000).default([]),
+  languages: z.array(languageSchema).max(1000).default([]),
+  certificates: z.array(draftCertificateSchema).max(1000).default([]),
+  projects: z.array(draftProjectSchema).max(1000).default([]),
+  jobPosting: draftJobPostingSchema.nullable().optional(),
+  coverLetter: coverLetterSchema.nullable().optional(),
+  coverLetterMeta: coverLetterMetaSchema.nullable().optional(),
+  documentSelection: documentSelectionSchema.optional(),
+  layoutConfig: layoutConfigSchema.optional(),
+  exportConfig: exportConfigSchema.optional(),
+  trackerEntries: z.array(trackerEntrySchema).max(1000).optional(),
+  attachments: z.array(attachmentSchema).max(200).default([]),
 });
 
 export type ApplicationImportResult = z.infer<typeof applicationImportSchema>;

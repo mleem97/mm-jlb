@@ -1,59 +1,38 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { DropdownMenu } from "radix-ui";
 import { Globe } from "lucide-react";
 import { useLocale } from "@/i18n/client";
-import { locales, localeLabels, localeFlags } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
+
+const options: readonly { locale: Locale; label: string; flag: string }[] = [
+  { locale: "de", label: "Deutsch", flag: "🇩🇪" },
+  { locale: "en", label: "English", flag: "🇬🇧" },
+  { locale: "fr", label: "Français", flag: "🇫🇷" },
+];
 
 export function LanguageSwitcher() {
   const { locale, setLocale } = useLocale();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
+  const selected = options.find((option) => option.locale === locale) ?? options[0];
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        className="flex items-center gap-1.5 p-2 rounded-full hover:bg-muted transition-colors text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
-        aria-label="Switch language"
-        aria-expanded={open}
-      >
-        <Globe className="w-4 h-4" />
-        <span className="hidden sm:inline">{localeFlags[locale]}</span>
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full mt-1 min-w-[160px] rounded-lg border border-border bg-popover p-1 shadow-lg z-50">
-          {locales.map((loc) => (
-            <button
-              key={loc}
-              type="button"
-              onClick={() => {
-                setLocale(loc);
-                setOpen(false);
-              }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-sm rounded-md transition-colors ${
-                loc === locale
-                  ? "bg-accent text-accent-foreground font-medium"
-                  : "hover:bg-muted text-foreground"
-              }`}
-            >
-              <span>{localeFlags[loc]}</span>
-              <span>{localeLabels[loc]}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger className="flex items-center gap-1.5 rounded-full p-2 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label="Switch language">
+        <Globe aria-hidden="true" className="size-4" /><span className="hidden sm:inline">{selected.flag}</span>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-40 rounded-lg border border-border bg-popover p-1 shadow-lg">
+          <DropdownMenu.RadioGroup value={locale} onValueChange={(value) => {
+            const option = options.find((candidate) => candidate.locale === value);
+            if (option) setLocale(option.locale);
+          }}>
+            {options.map((option) => <DropdownMenu.RadioItem key={option.locale} value={option.locale}
+              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground outline-none focus:bg-muted data-[state=checked]:bg-accent data-[state=checked]:font-medium">
+              <span aria-hidden="true">{option.flag}</span><span>{option.label}</span>
+            </DropdownMenu.RadioItem>)}
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

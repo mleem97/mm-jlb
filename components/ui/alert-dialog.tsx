@@ -1,181 +1,40 @@
 "use client";
 
-import * as React from "react";
-import { useCallback, useEffect, useRef } from "react";
-
+import type { ComponentProps } from "react";
+import { AlertDialog as Primitive } from "radix-ui";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 
-/* ─── Context ──────────────────────────────────────────────── */
-const AlertDialogContext = React.createContext<{
-  open: boolean;
-  setOpen: (open: boolean) => void;
-}>({ open: false, setOpen: () => {} });
+export const AlertDialog = Primitive.Root;
+export const AlertDialogTrigger = Primitive.Trigger;
 
-/* ─── Root ─────────────────────────────────────────────────── */
-function AlertDialog({
-  children,
-  open: controlledOpen,
-  onOpenChange,
-}: {
-  children: React.ReactNode;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-}) {
-  const [internalOpen, setInternalOpen] = React.useState(false);
-  const open = controlledOpen ?? internalOpen;
-  const setOpen = onOpenChange ?? setInternalOpen;
-
+export function AlertDialogContent({ className, ...props }: ComponentProps<typeof Primitive.Content>) {
   return (
-    <AlertDialogContext.Provider value={{ open, setOpen }}>
-      {children}
-    </AlertDialogContext.Provider>
-  );
-}
-
-/* ─── Trigger ──────────────────────────────────────────────── */
-function AlertDialogTrigger({
-  children,
-  asChild,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) {
-  const { setOpen } = React.useContext(AlertDialogContext);
-
-  if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
-      onClick: (e: React.MouseEvent) => {
-        (children as React.ReactElement<{ onClick?: (e: React.MouseEvent) => void }>).props.onClick?.(e);
-        setOpen(true);
-      },
-    });
-  }
-
-  return (
-    <button type="button" onClick={() => setOpen(true)} {...props}>
-      {children}
-    </button>
-  );
-}
-
-/* ─── Portal + Overlay + Content ───────────────────────────── */
-function AlertDialogContent({
-  children,
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  const { open, setOpen } = React.useContext(AlertDialogContext);
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    },
-    [setOpen]
-  );
-
-  useEffect(() => {
-    if (open) {
-      document.addEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "hidden";
-    }
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [open, handleKeyDown]);
-
-  if (!open) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Overlay */}
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in-0"
-        onClick={() => setOpen(false)}
-      />
-      {/* Content */}
-      <div
-        ref={dialogRef}
-        role="alertdialog"
-        aria-modal="true"
-        className={cn(
-          "relative z-50 grid w-full max-w-lg gap-4 border bg-background p-6 shadow-lg rounded-lg animate-in fade-in-0 zoom-in-95",
-          className
-        )}
+    <Primitive.Portal>
+      <Primitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-in fade-in-0" />
+      <Primitive.Content
+        className={cn("fixed left-1/2 top-1/2 z-50 grid w-[calc(100%_-_2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg animate-in fade-in-0 zoom-in-95", className)}
         {...props}
-      >
-        {children}
-      </div>
-    </div>
+      />
+    </Primitive.Portal>
   );
 }
 
-/* ─── Header / Footer / Title / Description ────────────────── */
-function AlertDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function AlertDialogHeader({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />;
 }
-
-function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
-      {...props}
-    />
-  );
+export function AlertDialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)} {...props} />;
 }
-
-function AlertDialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-lg font-semibold", className)} {...props} />;
+export function AlertDialogTitle({ className, ...props }: ComponentProps<typeof Primitive.Title>) {
+  return <Primitive.Title className={cn("text-lg font-semibold", className)} {...props} />;
 }
-
-function AlertDialogDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;
+export function AlertDialogDescription({ className, ...props }: ComponentProps<typeof Primitive.Description>) {
+  return <Primitive.Description className={cn("text-sm text-muted-foreground", className)} {...props} />;
 }
-
-/* ─── Action & Cancel ──────────────────────────────────────── */
-function AlertDialogAction({
-  className,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { setOpen } = React.useContext(AlertDialogContext);
-  return (
-    <Button
-      className={className}
-      onClick={(e) => {
-        props.onClick?.(e);
-        setOpen(false);
-      }}
-      {...props}
-    />
-  );
+export function AlertDialogAction({ className, ...props }: ComponentProps<typeof Primitive.Action>) {
+  return <Primitive.Action className={cn(buttonVariants(), className)} {...props} />;
 }
-
-function AlertDialogCancel({
-  className,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { setOpen } = React.useContext(AlertDialogContext);
-  return (
-    <Button
-      variant="outline"
-      className={cn("mt-2 sm:mt-0", className)}
-      onClick={(e) => {
-        props.onClick?.(e);
-        setOpen(false);
-      }}
-      {...props}
-    />
-  );
+export function AlertDialogCancel({ className, ...props }: ComponentProps<typeof Primitive.Cancel>) {
+  return <Primitive.Cancel className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)} {...props} />;
 }
-
-export {
-  AlertDialog,
-  AlertDialogTrigger,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogAction,
-  AlertDialogCancel,
-};

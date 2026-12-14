@@ -14,6 +14,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 FROM dependencies AS builder
 COPY . .
+# Public origin is embedded in prerendered social-preview metadata, never a secret.
+ARG JLB_PUBLIC_ORIGIN=http://localhost:3000
 RUN pnpm build
 
 FROM base AS runner

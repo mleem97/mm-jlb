@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { m as motion } from "motion/react";
 import { FileText } from "lucide-react";
 import { SiGithub } from "react-icons/si";
 import Link from "next/link";

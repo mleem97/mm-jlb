@@ -104,19 +104,19 @@ export function DataManagement() {
             id="confirm-delete"
             value={confirmText}
             disabled={isDeleting}
-            onChange={(e) => setConfirmText(e.target.value)}
+            onChange={(e) => { setConfirmText(e.target.value); }}
             placeholder={t("deleteConfirmInput")}
             className="mt-2"
           />
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting} onClick={() => setConfirmText("")}>
+          <AlertDialogCancel disabled={isDeleting} onClick={() => { setConfirmText(""); }}>
             {t("cancel")}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={isDeleting || confirmText !== t("deleteConfirmInput")}
-            onClick={handleDelete}
+            onClick={(event) => { void handleDelete(event); }}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
           >
             {isDeleting ? t("deleting") : t("deleteFinal")}

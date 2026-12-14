@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step7Layout from "@/app/(builder)/phases/steps/Step7Layout";
+
+export const metadata: Metadata = { title: "Layout und Design" };
 
 export default function LayoutDesignPage() {
   return (

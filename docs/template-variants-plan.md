@@ -24,10 +24,10 @@ Verschiedene Bewerbungs-Templates für unterschiedliche Branchen entwickeln, die
 
 ## 🎯 Template 1: **Classic** (Status: ✅ Implementiert)
 
-### Zielgruppe
+### 🎯 Template 1: Classic (Status: ✅ Implementiert) – Zielgruppe
 Banken, Versicherungen, Behörden, Rechtsanwaltskanzleien, Buchhaltung
 
-### Layout-Struktur
+### 🎯 Template 1: Classic (Status: ✅ Implementiert) – Layout-Struktur
 ```
 ┌─────────────────────────────────────────┐
 │ Max Mustermann                    [Foto]│
@@ -49,7 +49,7 @@ Banken, Versicherungen, Behörden, Rechtsanwaltskanzleien, Buchhaltung
 ├─────────────────────────────────────────┤
 ```
 
-### ATS-Optimierung
+### 🎯 Template 1: Classic (Status: ✅ Implementiert) – ATS-Optimierung
 - ✅ Chronologische Reihenfolge (neueste zuerst)
 - ✅ Klare Überschriften (H1/H2 Hierarchie)
 - ✅ Einfache Tabellenstruktur (Datum | Details)
@@ -60,10 +60,10 @@ Banken, Versicherungen, Behörden, Rechtsanwaltskanzleien, Buchhaltung
 
 ## 🚀 Template 2: **Tech** (Neu zu implementieren)
 
-### Zielgruppe
+### 🚀 Template 2: Tech (Neu zu implementieren) – Zielgruppe
 Software-Entwickler, DevOps, Data Scientists, IT-Architekten
 
-### Layout-Struktur
+### 🚀 Template 2: Tech (Neu zu implementieren) – Layout-Struktur
 ```
 ┌─────────────────────────────────────────┐
 │ Max Mustermann | Full Stack Developer   │
@@ -92,14 +92,14 @@ Software-Entwickler, DevOps, Data Scientists, IT-Architekten
 └─────────────────────────────────────────┘
 ```
 
-### Besonderheiten
+### 🚀 Template 2: Tech (Neu zu implementieren) – Besonderheiten
 - **Tech Stack oben** (wichtigste Info für Tech-Recruiter)
 - **GitHub/Portfolio-Links** prominent
 - **Projekte VOR Berufserfahrung** (bei Tech oft wichtiger)
 - **Buzzword-optimiert** (aber lesbar)
 - **Metriken** (z.B. "10k users", "20% faster")
 
-### ATS-Kompatibilität
+### 🚀 Template 2: Tech (Neu zu implementieren) – ATS-Kompatibilität
 - ✅ Keywords: Tech-Stack in Textform (nicht nur Icons)
 - ✅ URLs als Plain Text (github.com/...)
 - ✅ Strukturierte Listen für Skills
@@ -109,10 +109,10 @@ Software-Entwickler, DevOps, Data Scientists, IT-Architekten
 
 ## 💼 Template 3: **Executive** (Neu zu implementieren)
 
-### Zielgruppe
+### 💼 Template 3: Executive (Neu zu implementieren) – Zielgruppe
 C-Level, Geschäftsführer, Senior Management, Strategieberatung
 
-### Layout-Struktur
+### 💼 Template 3: Executive (Neu zu implementieren) – Layout-Struktur
 ```
 ┌─────────────────────────────────────────┐
 │         Dr. Max Mustermann              │
@@ -145,7 +145,7 @@ C-Level, Geschäftsführer, Senior Management, Strategieberatung
 └─────────────────────────────────────────┘
 ```
 
-### Besonderheiten
+### 💼 Template 3: Executive (Neu zu implementieren) – Besonderheiten
 - **Executive Summary** statt Profil (3-4 Sätze Elevator Pitch)
 - **Achievements > Tasks** (Ergebnisse, keine Aufgabenliste)
 - **Metriken** (€, %, Team-Größe)
@@ -157,10 +157,10 @@ C-Level, Geschäftsführer, Senior Management, Strategieberatung
 
 ## 🎓 Template 4: **Academic** (Neu zu implementieren)
 
-### Zielgruppe
+### 🎓 Template 4: Academic (Neu zu implementieren) – Zielgruppe
 Wissenschaftler, Post-Docs, Professoren, Forschungsinstitute
 
-### Layout-Struktur
+### 🎓 Template 4: Academic (Neu zu implementieren) – Layout-Struktur
 ```
 ┌─────────────────────────────────────────┐
 │ Dr. rer. nat. Max Mustermann            │
@@ -204,7 +204,7 @@ Wissenschaftler, Post-Docs, Professoren, Forschungsinstitute
 └─────────────────────────────────────────┘
 ```
 
-### Besonderheiten
+### 🎓 Template 4: Academic (Neu zu implementieren) – Besonderheiten
 - **Publikationen** als Hauptsektion (mit DOI/Links)
 - **H-Index, ORCID** prominent
 - **Grants/Drittmittel** (wichtig für Bewertung)
@@ -218,7 +218,7 @@ Wissenschaftler, Post-Docs, Professoren, Forschungsinstitute
 
 Alle Templates MÜSSEN folgende Kriterien erfüllen:
 
-### ✅ Struktur
+### 📋 ATS-Kompatibilitäts-Checkliste – ✅ Struktur
 - [ ] Klare Überschriften-Hierarchie (H1 → H2 → Text)
 - [ ] Chronologische Sortierung (neueste zuerst)
 - [ ] Konsistente Datumsformate (MM/YYYY oder YYYY-MM)
@@ -228,25 +228,25 @@ Alle Templates MÜSSEN folgende Kriterien erfüllen:
   - Kenntnisse / Skills
   - Zertifikate / Certifications
 
-### ✅ Typografie
+### 📋 ATS-Kompatibilitäts-Checkliste – ✅ Typografie
 - [ ] Standard-Schriften (Helvetica, Times-Roman, Arial)
 - [ ] Lesbare Größen (11-12pt Body, 14-16pt Headlines)
 - [ ] Keine Custom Fonts (außer eingebettet)
 - [ ] Kein Text in Bildern
 
-### ✅ Layout
+### 📋 ATS-Kompatibilitäts-Checkliste – ✅ Layout
 - [ ] Keine Textboxen/Frames (nur normale Absätze)
 - [ ] Einfache Tabellen (max 2 Spalten: Datum | Details)
 - [ ] Keine überlappenden Elemente
 - [ ] Klare Lesereihenfolge (links→rechts, oben→unten)
 
-### ✅ Inhalte
+### 📋 ATS-Kompatibilitäts-Checkliste – ✅ Inhalte
 - [ ] Kontaktdaten als Plain Text (nicht nur in Header/Footer)
 - [ ] URLs vollständig (https://github.com/user, nicht nur "GitHub")
 - [ ] Email-Adressen maschinenlesbar
 - [ ] Keywords in Textform (nicht nur Icons/Badges)
 
-### ❌ Zu vermeiden
+### 📋 ATS-Kompatibilitäts-Checkliste – ❌ Zu vermeiden
 - ❌ Header/Footer mit wichtigen Infos (werden oft ignoriert)
 - ❌ Mehrspalten-Layouts (verwirren Parser)
 - ❌ Text in Bildern/SVGs
@@ -257,7 +257,7 @@ Alle Templates MÜSSEN folgende Kriterien erfüllen:
 
 ## 🛠️ Technische Implementierung
 
-### Phase 1: Type-Erweiterung
+### 🛠️ Technische Implementierung – Phase 1: Type-Erweiterung
 ```typescript
 // types/layoutConfig.ts
 export type TemplateId = 
@@ -269,7 +269,7 @@ export type TemplateId =
   | "academic";  // 🆕 New
 ```
 
-### Phase 2: Template-Komponenten
+### 🛠️ Technische Implementierung – Phase 2: Template-Komponenten
 ```typescript
 // lib/export/pdfExport.tsx
 function TechCV({ state, layout }: CVProps) { /* ... */ }
@@ -289,7 +289,7 @@ function CVTemplateRouter(props: CVProps) {
 }
 ```
 
-### Phase 3: Template-Metadaten
+### 🛠️ Technische Implementierung – Phase 3: Template-Metadaten
 ```typescript
 // lib/data/templates.ts
 export const templates: TemplateInfo[] = [
@@ -302,7 +302,7 @@ export const templates: TemplateInfo[] = [
 ];
 ```
 
-### Phase 4: UI-Anpassung
+### 🛠️ Technische Implementierung – Phase 4: UI-Anpassung
 ```typescript
 // app/(builder)/phases/steps/Step7Layout.tsx
 // Template-Auswahl mit Branchen-Tags
@@ -330,17 +330,17 @@ export const templates: TemplateInfo[] = [
 
 ## 📊 Priorisierung
 
-### Must-Have (MVP)
+### 📊 Priorisierung – Must-Have (MVP)
 1. ✅ Classic (implementiert)
 2. ✅ Modern (implementiert)
 3. ✅ Creative (implementiert)
 4. 🆕 **Tech** (hohe Nachfrage, klare Anforderungen)
 
-### Should-Have (V2)
+### 📊 Priorisierung – Should-Have (V2)
 5. 🆕 Executive (Nischenmarkt, aber hoher Wert)
 6. 🆕 Academic (spezifisch, aber wichtig für Unis)
 
-### Could-Have (V3)
+### 📊 Priorisierung – Could-Have (V3)
 - Healthcare (Ärzte, Pflegekräfte)
 - Legal (Anwälte, Notare) — evtl. Classic ausreichend
 - Sales (Vertrieb) — evtl. Modern ausreichend

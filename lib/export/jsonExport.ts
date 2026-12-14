@@ -9,6 +9,9 @@ export function exportAsJson(state: ApplicationState): string {
   const exportData = {
     version: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
+    applicationName: state.applicationName,
+    currentStep: state.currentStep,
+    totalSteps: state.totalSteps,
     personalData: state.personalData,
     workExperience: state.workExperience,
     education: state.education,
@@ -21,6 +24,10 @@ export function exportAsJson(state: ApplicationState): string {
     coverLetterMeta: state.coverLetterMeta,
     documentSelection: state.documentSelection,
     layoutConfig: state.layoutConfig,
+    exportConfig: state.exportConfig,
+    trackerEntries: state.trackerEntries,
+    isValid: state.isValid,
+    lastSaved: state.lastSaved,
     attachments: state.attachments.map((att) => {
       const { blob, ...rest } = att;
       void blob;

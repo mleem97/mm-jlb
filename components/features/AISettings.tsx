@@ -1,20 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Key, Settings, Shield, X } from "lucide-react";
-import { toast } from "sonner";
-
+import { Dialog } from "radix-ui";
+import { Settings, Shield, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useTranslations } from "@/i18n/client";
-import {
-  PROVIDER_MODELS,
-  PROVIDER_LABELS,
-  type AIProvider,
-} from "@/lib/ai/providers";
-import { useAIConfig } from "@/lib/ai/config";
+import { ServerAccessControl } from "./ServerAccessControl";
+import { KeyField } from "./ai/KeyField";
+import { ProviderFields } from "./ai/ProviderFields";
 
 interface AISettingsProps {
   open: boolean;
@@ -23,156 +16,31 @@ interface AISettingsProps {
 
 export function AISettings({ open, onClose }: AISettingsProps) {
   const t = useTranslations("ai");
-  const { config, updateConfig } = useAIConfig();
-  const [testLoading, setTestLoading] = useState(false);
-
-  const handleTestKey = useCallback(async () => {
-    if (!config.apiKey && config.provider !== "ollama") {
-      toast.error(t("enterKeyFirst"));
-      return;
-    }
-
-    setTestLoading(true);
-    try {
-      const response = await fetch("/api/ai/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "test",
-          provider: config.provider,
-          apiKey: config.apiKey,
-          model: config.model,
-          baseURL: config.baseURL,
-          systemPrompt: "Antworte nur mit: OK",
-          userPrompt: "Test",
-        }),
-      });
-
-      const data: { success?: boolean; error?: string } = await response.json();
-      if (response.ok && data.success === true) {
-        toast.success(t("keyWorks"));
-      } else {
-        toast.error(data.error ?? t("keyInvalid"));
-      }
-    } catch {
-      toast.error(t("connectionError"));
-    } finally {
-      setTestLoading(false);
-    }
-  }, [config, t]);
-
-  if (!open) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-50 w-full max-w-lg mx-4 bg-background rounded-xl shadow-2xl border border-border overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b">
+  return <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
+      <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%_-_2rem)] max-w-lg max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-background shadow-2xl">
+        <div className="flex items-center justify-between border-b px-6 py-4">
           <div className="flex items-center gap-2">
-            <Settings className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-semibold">{t("settings")}</h2>
+            <Settings className="size-5 text-primary" />
+            <Dialog.Title className="text-lg font-semibold">{t("settings")}</Dialog.Title>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} className="h-8 w-8 p-0">
-            <X className="h-4 w-4" />
-          </Button>
+          <Dialog.Close asChild><Button type="button" variant="ghost" size="sm" className="size-8 p-0" aria-label={t("done")}><X className="size-4" /></Button></Dialog.Close>
         </div>
-
-        {/* Content */}
-        <div className="px-6 py-4 space-y-5">
-          {/* Provider */}
-          <div className="space-y-2">
-            <Label>{t("provider")}</Label>
-            <select
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              value={config.provider}
-              onChange={(e) => updateConfig({ provider: e.target.value as AIProvider })}
-            >
-              {(Object.keys(PROVIDER_LABELS) as AIProvider[]).map((key) => (
-                <option key={key} value={key}>
-                  {PROVIDER_LABELS[key]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Model */}
-          <div className="space-y-2">
-            <Label>{t("model")}</Label>
-            <select
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              value={config.model}
-              onChange={(e) => updateConfig({ model: e.target.value })}
-            >
-              {PROVIDER_MODELS[config.provider].map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Base URL (Ollama) */}
-          {config.provider === "ollama" && (
-            <div className="space-y-2">
-              <Label>Base URL</Label>
-              <Input
-                type="text"
-                placeholder="http://localhost:11434/v1"
-                value={config.baseURL}
-                onChange={(e) => updateConfig({ baseURL: e.target.value })}
-              />
-              <p className="text-xs text-muted-foreground">
-                Die Adresse muss vom Server erreichbar sein, auf dem diese Anwendung läuft.
-              </p>
-            </div>
-          )}
-
-          {/* API Key */}
-          <div className="space-y-2">
-            <Label>{t("apiKey")}</Label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="password"
-                  placeholder={config.provider === "ollama" ? "Optional — lokal nicht erforderlich" : "sk-... / api-key-..."}
-                  value={config.apiKey}
-                  onChange={(e) => updateConfig({ apiKey: e.target.value })}
-                  className="pl-9"
-                />
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleTestKey}
-                disabled={testLoading || (!config.apiKey && config.provider !== "ollama")}
-                className="shrink-0"
-              >
-                {testLoading ? t("testing") : t("testConnection")}
-              </Button>
-            </div>
-          </div>
-
-          {/* Privacy Notice */}
-          <Card className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800">
+        <Dialog.Description className="sr-only">{t("privacyNotice")}</Dialog.Description>
+        <div className="space-y-5 px-6 py-4">
+          <ServerAccessControl />
+          <ProviderFields />
+          <KeyField />
+          <Card className="border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
             <div className="flex gap-2 text-xs text-emerald-800 dark:text-emerald-300">
-              <Shield className="w-4 h-4 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium mb-1">{t("privacyTitle")}</p>
-                <p>
-                  {t("privacyNotice")}
-                </p>
-              </div>
+              <Shield className="mt-0.5 size-4 shrink-0" />
+              <div><p className="mb-1 font-medium">{t("privacyTitle")}</p><p>{t("privacyNotice")}</p></div>
             </div>
           </Card>
         </div>
-
-        {/* Footer */}
-        <div className="flex justify-end px-6 py-4 border-t bg-muted/30">
-          <Button onClick={onClose}>{t("done")}</Button>
-        </div>
-      </div>
-    </div>
-  );
+        <div className="flex justify-end border-t bg-muted/30 px-6 py-4"><Dialog.Close asChild><Button type="button">{t("done")}</Button></Dialog.Close></div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
 }

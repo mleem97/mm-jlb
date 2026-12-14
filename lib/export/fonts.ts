@@ -27,14 +27,15 @@ Font.registerHyphenationCallback((word) => [word]);
 // Both "regular" and "bold" keys map to distinct registered families
 // so that `fontFamily: font.bold` works the same as the old
 // Helvetica / Helvetica-Bold pattern.
-export const PDF_FONT_MAP: Record<string, { regular: string; bold: string }> = {
-  Inter: { regular: "Inter", bold: "Inter-Bold" },
-  Roboto: { regular: "Roboto", bold: "Roboto-Bold" },
-  Merriweather: { regular: "Merriweather", bold: "Merriweather-Bold" },
-  "Open Sans": { regular: "OpenSans", bold: "OpenSans-Bold" },
-  Lato: { regular: "Lato", bold: "Lato-Bold" },
-};
+const DEFAULT_FONT = { regular: "Inter", bold: "Inter-Bold" };
+export const PDF_FONT_MAP = new Map([
+  ["Inter", DEFAULT_FONT],
+  ["Roboto", { regular: "Roboto", bold: "Roboto-Bold" }],
+  ["Merriweather", { regular: "Merriweather", bold: "Merriweather-Bold" }],
+  ["Open Sans", { regular: "OpenSans", bold: "OpenSans-Bold" }],
+  ["Lato", { regular: "Lato", bold: "Lato-Bold" }],
+]);
 
 export function getPdfFont(fontFamily: string) {
-  return PDF_FONT_MAP[fontFamily] ?? PDF_FONT_MAP.Inter;
+  return PDF_FONT_MAP.get(fontFamily) ?? DEFAULT_FONT;
 }

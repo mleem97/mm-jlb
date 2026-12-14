@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step2WorkExperience from "@/app/(builder)/phases/steps/Step2WorkExperience";
+
+export const metadata: Metadata = { title: "Berufserfahrung" };
 
 export default function Step2Page() {
   return (

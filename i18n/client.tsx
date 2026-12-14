@@ -12,6 +12,7 @@ import React, {
 import defaultMessages from "@/messages/de.json";
 import type { Locale } from "./config";
 import { defaultLocale } from "./config";
+import { getNestedValue, interpolate, type InterpolationValues } from "./messages";
 
 type Messages = Record<string, unknown>;
 
@@ -86,34 +87,6 @@ async function loadMessages(locale: Locale): Promise<Messages> {
   }
 }
 
-// Get nested value from object by dot-notation key
-function getNestedValue(obj: unknown, path: string): string | undefined {
-  const keys = path.split(".");
-  let current: unknown = obj;
-  for (const key of keys) {
-    if (
-      current === null ||
-      current === undefined ||
-      typeof current !== "object"
-    ) {
-      return undefined;
-    }
-    current = (current as Record<string, unknown>)[key];
-  }
-  return typeof current === "string" ? current : undefined;
-}
-
-// Interpolate {variables} in a string
-function interpolate(
-  template: string,
-  values?: Record<string, string | number>,
-): string {
-  if (!values) return template;
-  return template.replace(/\{(\w+)\}/g, (_, key) => {
-    return values[key] !== undefined ? String(values[key]) : `{${key}}`;
-  });
-}
-
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const locale = useSyncExternalStore(
     subscribeToLocale,
@@ -177,7 +150,7 @@ export function useTranslations(namespace?: string) {
   }
 
   const t = useCallback(
-    (key: string, values?: Record<string, string | number>): string => {
+    (key: string, values?: InterpolationValues): string => {
       const fullKey = namespace ? `${namespace}.${key}` : key;
       const value = getNestedValue(context.messages, fullKey);
       if (value === undefined) {

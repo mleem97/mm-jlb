@@ -27,11 +27,11 @@ describe("shared AI settings", () => {
   it("updates independently mounted settings and generation consumers without a reload", () => {
     const settings = renderHook(() => useAIConfig());
     const generation = renderHook(() => useAIConfig());
-    act(() => settings.result.current.updateConfig({ provider: "ollama", baseURL: "http://ollama:11434/v1" }));
+    act(() => { settings.result.current.updateConfig({ provider: "ollama", baseURL: "http://ollama:11434/v1" }); });
     expect(generation.result.current.config).toEqual(settings.result.current.config);
     expect(generation.result.current.config.provider).toBe("ollama");
     expect(generation.result.current.config.model).toBe("llama3.3");
-    act(() => settings.result.current.updateConfig({ apiKey: "new-key" }));
+    act(() => { settings.result.current.updateConfig({ apiKey: "new-key" }); });
     expect(generation.result.current.config.apiKey).toBe("new-key");
   });
 
@@ -62,7 +62,7 @@ describe("shared AI settings", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage full", "QuotaExceededError");
     });
-    act(() => first.result.current.updateConfig({ apiKey: "session-only-key" }));
+    act(() => { first.result.current.updateConfig({ apiKey: "session-only-key" }); });
     expect(second.result.current.config.apiKey).toBe("session-only-key");
   });
 });

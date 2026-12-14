@@ -20,8 +20,8 @@ function Consumer() {
   const t = useTranslations("common");
   return <>
     <output>{locale}:{t("next")}</output>
-    <button onClick={() => setLocale("en")}>English</button>
-    <button onClick={() => setLocale("fr")}>French</button>
+    <button onClick={() => { setLocale("en"); }}>English</button>
+    <button onClick={() => { setLocale("fr"); }}>French</button>
   </>;
 }
 
@@ -40,6 +40,15 @@ afterEach(() => {
 });
 
 describe("locale hydration and subscriptions", () => {
+  it("keeps the German fallback after a rejected translation import and permits another locale", async () => {
+    vi.doMock("@/messages/en.json", () => { throw new Error("Translation chunk unavailable"); });
+    render(<LocaleProvider><Consumer /></LocaleProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await waitFor(() => { expect(screen.getByText("en:Weiter")).toBeInTheDocument(); });
+    fireEvent.click(screen.getByRole("button", { name: "French" }));
+    await waitFor(() => { expect(screen.getByText("fr:Suivant")).toBeInTheDocument(); });
+  });
+
   it("hydrates German markup safely, restores the stored locale, and ignores a late translation load", async () => {
     const pending = { en: deferred(), fr: deferred() };
     vi.doMock("@/messages/en.json", async () => {
@@ -68,19 +77,19 @@ describe("locale hydration and subscriptions", () => {
     expect(screen.getByText("en:Weiter")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "French" }));
     await act(async () => { pending.fr.resolve(); });
-    await waitFor(() => expect(screen.getByText("fr:Suivant")).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText("fr:Suivant")).toBeInTheDocument(); });
     await act(async () => { pending.en.resolve(); });
     expect(screen.getByText("fr:Suivant")).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("fr");
     expect(onRecoverableError).not.toHaveBeenCalled();
-    act(() => root.unmount());
+    act(() => { root.unmount(); });
     container.remove();
   });
 
   it("updates independently mounted providers in the same tab", async () => {
     render(<><LocaleProvider><Consumer /></LocaleProvider><LocaleProvider><Consumer /></LocaleProvider></>);
     fireEvent.click(screen.getAllByRole("button", { name: "English" })[0]);
-    await waitFor(() => expect(screen.getAllByText("en:Next")).toHaveLength(2));
+    await waitFor(() => { expect(screen.getAllByText("en:Next")).toHaveLength(2); });
     expect(window.localStorage.getItem("jlb:locale")).toBe("en");
   });
 
@@ -90,7 +99,7 @@ describe("locale hydration and subscriptions", () => {
       window.localStorage.setItem("jlb:locale", "fr");
       window.dispatchEvent(new StorageEvent("storage", { key: "jlb:locale" }));
     });
-    await waitFor(() => expect(screen.getByText("fr:Suivant")).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText("fr:Suivant")).toBeInTheDocument(); });
     act(() => {
       window.localStorage.clear();
       window.dispatchEvent(new StorageEvent("storage", { key: null }));
@@ -104,6 +113,6 @@ describe("locale hydration and subscriptions", () => {
       throw new DOMException("Storage full", "QuotaExceededError");
     });
     fireEvent.click(screen.getByRole("button", { name: "English" }));
-    await waitFor(() => expect(screen.getByText("en:Next")).toBeInTheDocument());
+    await waitFor(() => { expect(screen.getByText("en:Next")).toBeInTheDocument(); });
   });
 });

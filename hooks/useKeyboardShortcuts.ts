@@ -17,6 +17,8 @@ export function useKeyboardShortcuts() {
           .saveToIndexedDB()
           .then(() => {
             toast.success("Gespeichert");
+          }, () => {
+            toast.error("Speichern fehlgeschlagen. Bitte erneut versuchen.");
           });
         return;
       }
@@ -41,6 +43,6 @@ export function useKeyboardShortcuts() {
     }
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => { document.removeEventListener("keydown", handleKeyDown); };
   }, []);
 }
