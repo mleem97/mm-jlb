@@ -10,7 +10,8 @@ import { PWAInstallPrompt } from "@/components/features/PWAInstallPrompt";
 import { LocaleProvider } from "@/i18n/client";
 import { AnimationProvider } from "@/components/providers/AnimationProvider";
 
-const metadataBase = URL.parse(process.env.JLB_PUBLIC_ORIGIN || "http://localhost:3000");
+const configuredOrigin = process.env.JLB_PUBLIC_ORIGIN ?? "";
+const metadataBase = URL.parse(configuredOrigin.length > 0 ? configuredOrigin : "http://localhost:3000");
 if (!metadataBase || !/^https?:$/.test(metadataBase.protocol)) {
   throw new Error("JLB_PUBLIC_ORIGIN must be an absolute HTTP(S) origin.");
 }

@@ -72,12 +72,29 @@ describe("certificate attachment consistency", () => {
 
   it("does not let a late attachment-name load overwrite a selected replacement", async () => {
     let resolveRead: ((record: AttachmentRecord) => void) | undefined;
-    storage.get.mockReturnValueOnce(new Promise<AttachmentRecord>((resolve) => { resolveRead = resolve; }));
+    const pending = new Promise<AttachmentRecord>((resolve) => { resolveRead = resolve; });
+    storage.get.mockReturnValueOnce(pending);
     const { result } = renderHook(() => useCertificateAttachment("old-file"));
     const replacement = new File(["new"], "new.pdf", { type: "application/pdf" });
     act(() => { result.current.choose(replacement); });
-    await act(async () => { resolveRead?.(existingRecord); });
+    await act(async () => {
+      resolveRead?.(existingRecord);
+      await pending;
+    });
     expect(result.current.draft).toEqual({ kind: "file", file: replacement });
+  });
+
+  it("rejects an empty replacement before writing or deleting data", async () => {
+    existingCertificate();
+    const previous = useApplicationStore.getState();
+    await expect(saveCertificateEntry({ ...data, name: "Changed" }, "cert", {
+      kind: "file", file: new File([], "empty.pdf", { type: "application/pdf" }),
+    })).rejects.toThrow("Die Datei ist leer. Bitte wähle eine Datei mit Inhalt.");
+    expect(storage.put).not.toHaveBeenCalled();
+    expect(storage.delete).not.toHaveBeenCalled();
+    expect(applicationDb.applications.put).not.toHaveBeenCalled();
+    expect(useApplicationStore.getState().certificates).toBe(previous.certificates);
+    expect(useApplicationStore.getState().attachments).toBe(previous.attachments);
   });
 
   it("keeps the previous certificate and attachment metadata if saving a replacement fails", async () => {

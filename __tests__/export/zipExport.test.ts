@@ -13,7 +13,7 @@ function fileRecord(id: string, value: string): AttachmentRecord {
 function readBlob(blob: Blob): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => { reject(reader.error); };
+    reader.onerror = () => { reject(new Error("Could not read the exported ZIP archive", { cause: reader.error })); };
     reader.onload = () => { if (reader.result instanceof ArrayBuffer) resolve(reader.result); else reject(new Error("No binary result")); };
     reader.readAsArrayBuffer(blob);
   });

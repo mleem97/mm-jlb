@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { compressImage } from "@/lib/utils/imageCompression";
 
+const revokeObjectUrl = vi.fn<(url: string) => void>();
+
 // ─── Mock Canvas and Image for jsdom ────────────────────────
 
 function createMockCanvas(width: number, height: number) {
@@ -18,6 +20,7 @@ function createMockCanvas(width: number, height: number) {
 describe("compressImage", () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
   beforeEach(() => {
+    revokeObjectUrl.mockReset();
     // Mock document.createElement for canvas
     const originalCreateElement = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
@@ -29,7 +32,7 @@ describe("compressImage", () => {
 
     // Mock URL.createObjectURL and URL.revokeObjectURL
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-url");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(vi.fn());
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(revokeObjectUrl);
   });
 
   it("returns a data URL for small files without compression", async () => {
@@ -48,7 +51,7 @@ describe("compressImage", () => {
     });
     const file = new File([new Uint8Array(600 * 1024)], "invalid.jpg", { type: "image/jpeg" });
     await expect(compressImage(file)).rejects.toThrow("Bild konnte nicht geladen werden");
-    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:mock-url");
+    expect(revokeObjectUrl).toHaveBeenCalledExactlyOnceWith("blob:mock-url");
   });
 
   it("releases a decoded image URL before later canvas work", async () => {
@@ -59,7 +62,7 @@ describe("compressImage", () => {
     });
     const file = new File([new Uint8Array(600 * 1024)], "large.jpg", { type: "image/jpeg" });
     expect(await compressImage(file)).toContain("data:");
-    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:mock-url");
+    expect(revokeObjectUrl).toHaveBeenCalledExactlyOnceWith("blob:mock-url");
   });
 
   it("is exported as a function", () => {

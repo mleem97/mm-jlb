@@ -11,7 +11,6 @@ import type { CVProps } from "@/lib/export/pdf/types";
 
 export function AcademicCV({ state, layout }: CVProps) {
   const {
-    personalData,
     workExperience,
     education,
     skills,
@@ -19,7 +18,6 @@ export function AcademicCV({ state, layout }: CVProps) {
     certificates,
     projects,
   } = state;
-  const showPhoto = layout.showPhoto && personalData.photo;
 
   const s = createAcademicCVStyles(layout);
 
@@ -29,35 +27,7 @@ export function AcademicCV({ state, layout }: CVProps) {
   return (
     <Page size="A4" style={s.page} wrap>
       {/* Header / Personal Info */}
-      <View style={s.header}>
-        <View style={s.headerInfo}>
-          <Text style={s.name}>
-            {personalData.firstName} {personalData.lastName}
-          </Text>
-          {state.jobPosting?.jobTitle && (
-            <Text style={s.contactRow}>{state.jobPosting.jobTitle}</Text>
-          )}
-          <Text style={s.contactRow}>
-            {[personalData.email, personalData.phone].filter(Boolean).join("  ·  ")}
-          </Text>
-          <Text style={s.contactRow}>
-            {[
-              personalData.address.street,
-              [personalData.address.zip, personalData.address.city].filter(Boolean).join(" "),
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          </Text>
-          {personalData.linkedInUrl && (
-            <Link src={personalData.linkedInUrl} style={s.link}>
-              {personalData.linkedInUrl}
-            </Link>
-          )}
-        </View>
-        {showPhoto && (
-          <Image src={showPhoto} style={s.photo} />
-        )}
-      </View>
+      <AcademicHeader state={state} layout={layout} s={s} />
       <View style={s.headerDivider} />
 
       {/* Research Interests */}
@@ -86,5 +56,41 @@ export function AcademicCV({ state, layout }: CVProps) {
       {/* Languages */}
       <AcademicLanguages languages={languages} s={s} />
     </Page>
+  );
+}
+
+function AcademicHeader({ state, layout, s }: CVProps & { s: ReturnType<typeof createAcademicCVStyles> }) {
+  const personalData = state.personalData;
+  const showPhoto = layout.showPhoto && personalData.photo;
+  return (
+    <View style={s.header}>
+      <View style={s.headerInfo}>
+        <Text style={s.name}>
+          {personalData.firstName} {personalData.lastName}
+        </Text>
+        {state.jobPosting?.jobTitle && (
+          <Text style={s.contactRow}>{state.jobPosting.jobTitle}</Text>
+        )}
+        <Text style={s.contactRow}>
+          {[personalData.email, personalData.phone].filter(Boolean).join("  ·  ")}
+        </Text>
+        <Text style={s.contactRow}>
+          {[
+            personalData.address.street,
+            [personalData.address.zip, personalData.address.city].filter(Boolean).join(" "),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </Text>
+        {personalData.linkedInUrl && (
+          <Link src={personalData.linkedInUrl} style={s.link}>
+            {personalData.linkedInUrl}
+          </Link>
+        )}
+      </View>
+      {showPhoto && (
+        <Image src={showPhoto} style={s.photo} />
+      )}
+    </View>
   );
 }

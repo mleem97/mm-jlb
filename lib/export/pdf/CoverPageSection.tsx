@@ -39,7 +39,6 @@ const coverPageStyles = StyleSheet.create({
 
 export function CoverPageSection({ personalData, jobPosting, layout }: CoverPageProps) {
   const font = getFont(layout.fontFamily);
-  const fullName = `${personalData.firstName} ${personalData.lastName}`;
   return (
     <Page
       size="A4"
@@ -50,59 +49,85 @@ export function CoverPageSection({ personalData, jobPosting, layout }: CoverPage
       }}
     >
       <View style={coverPageStyles.center}>
-        <Text
-          style={{
-            ...coverPageStyles.title,
-            fontFamily: font.bold,
-            color: layout.primaryColor,
-          }}
-        >
-          Bewerbung
-        </Text>
-        {jobPosting?.jobTitle && (
-          <Text style={{ ...coverPageStyles.subtitle, color: layout.secondaryColor }}>
-            als {jobPosting.jobTitle}
-          </Text>
-        )}
-        {personalData.photo && layout.showPhoto && (
-          <Image src={personalData.photo} style={coverPageStyles.photo} />
-        )}
-        <View
-          style={{
-            ...coverPageStyles.line,
-            backgroundColor: layout.primaryColor,
-          }}
+        <CoverPageHeading
+          personalData={personalData}
+          jobPosting={jobPosting}
+          layout={layout}
+          font={font}
         />
-        <Text
-          style={{ ...coverPageStyles.name, fontFamily: font.bold }}
-        >
-          {fullName}
-        </Text>
-        {personalData.address.street && (
-          <Text style={coverPageStyles.detail}>
-            {personalData.address.street}
-          </Text>
-        )}
-        {(personalData.address.zip || personalData.address.city) && (
-          <Text style={coverPageStyles.detail}>
-            {personalData.address.zip} {personalData.address.city}
-          </Text>
-        )}
-        {personalData.phone && (
-          <Text style={coverPageStyles.detail}>Tel.: {personalData.phone}</Text>
-        )}
-        {personalData.email && (
-          <Text style={coverPageStyles.detail}>E-Mail: {personalData.email}</Text>
-        )}
-        {jobPosting?.companyName && (
-          <Text style={{ ...coverPageStyles.detail, marginTop: 30, fontFamily: font.bold }}>
-            bei {jobPosting.companyName}
-          </Text>
-        )}
+        <CoverPageContact
+          personalData={personalData}
+          jobPosting={jobPosting}
+          font={font}
+        />
         <Text style={{ ...coverPageStyles.detail, marginTop: 30, fontSize: 10 }}>
           Anlagen:{"\n"}Lebenslauf{"\n"}Zeugnisse
         </Text>
       </View>
     </Page>
+  );
+}
+
+function CoverPageHeading({ personalData, jobPosting, layout, font }: CoverPageProps & { font: ReturnType<typeof getFont> }) {
+  return (
+    <>
+      <Text
+        style={{
+          ...coverPageStyles.title,
+          fontFamily: font.bold,
+          color: layout.primaryColor,
+        }}
+      >
+        Bewerbung
+      </Text>
+      {jobPosting?.jobTitle && (
+        <Text style={{ ...coverPageStyles.subtitle, color: layout.secondaryColor }}>
+          als {jobPosting.jobTitle}
+        </Text>
+      )}
+      {personalData.photo && layout.showPhoto && (
+        <Image src={personalData.photo} style={coverPageStyles.photo} />
+      )}
+      <View
+        style={{
+          ...coverPageStyles.line,
+          backgroundColor: layout.primaryColor,
+        }}
+      />
+    </>
+  );
+}
+
+function CoverPageContact({ personalData, jobPosting, font }: Pick<CoverPageProps, "personalData" | "jobPosting"> & { font: ReturnType<typeof getFont> }) {
+  const fullName = `${personalData.firstName} ${personalData.lastName}`;
+  return (
+    <>
+      <Text
+        style={{ ...coverPageStyles.name, fontFamily: font.bold }}
+      >
+        {fullName}
+      </Text>
+      {personalData.address.street && (
+        <Text style={coverPageStyles.detail}>
+          {personalData.address.street}
+        </Text>
+      )}
+      {(personalData.address.zip || personalData.address.city) && (
+        <Text style={coverPageStyles.detail}>
+          {personalData.address.zip} {personalData.address.city}
+        </Text>
+      )}
+      {personalData.phone && (
+        <Text style={coverPageStyles.detail}>Tel.: {personalData.phone}</Text>
+      )}
+      {personalData.email && (
+        <Text style={coverPageStyles.detail}>E-Mail: {personalData.email}</Text>
+      )}
+      {jobPosting?.companyName && (
+        <Text style={{ ...coverPageStyles.detail, marginTop: 30, fontFamily: font.bold }}>
+          bei {jobPosting.companyName}
+        </Text>
+      )}
+    </>
   );
 }

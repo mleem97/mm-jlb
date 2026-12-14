@@ -1,14 +1,14 @@
 "use client";
 
-import { GripVertical, Pencil, Trash2 } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { m as motion } from "motion/react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatYearMonth } from "@/lib/utils/gapDetection";
 import type { Education } from "@/types/education";
+import { EntryCardActions } from "../form-controls/entry-card-actions";
 import { getEducationBadgeVariant } from "./constants";
 
 // ─── Sortable Education Card ──────────────────────────────
@@ -35,14 +35,6 @@ export function SortableEducationCard({
     transition,
   };
 
-  const dateRange = education.endDate
-    ? `${formatYearMonth(education.startDate)} — ${formatYearMonth(education.endDate)}`
-    : `${formatYearMonth(education.startDate)} — Heute`;
-
-  const subtitle = [education.degree, education.fieldOfStudy]
-    .filter(Boolean)
-    .join(" — ");
-
   return (
     <motion.div
       ref={setNodeRef}
@@ -65,52 +57,50 @@ export function SortableEducationCard({
           <GripVertical className="w-5 h-5" />
         </button>
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h4 className="font-semibold truncate">{education.institution}</h4>
-              {subtitle && (
-                <p className="text-sm text-muted-foreground truncate">{subtitle}</p>
-              )}
-            </div>
-            <Badge variant={getEducationBadgeVariant(education.type)} className="shrink-0">
-              {education.type}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">{dateRange}</p>
-          {education.grade && (
-            <p className="text-xs text-muted-foreground">Note: {education.grade}</p>
-          )}
-          {education.description && (
-            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-              {education.description}
-            </p>
-          )}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1 shrink-0">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => { onEdit(education.id); }}
-            aria-label="Abschluss bearbeiten"
-          >
-            <Pencil className="w-4 h-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => { onDelete(education.id); }}
-            aria-label="Abschluss löschen"
-          >
-            <Trash2 className="w-4 h-4 text-destructive" />
-          </Button>
-        </div>
+        <EducationDetails education={education} />
+        <EntryCardActions
+          id={education.id}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          editLabel="Abschluss bearbeiten"
+          deleteLabel="Abschluss löschen"
+        />
       </Card>
     </motion.div>
+  );
+}
+
+function EducationDetails({ education }: { education: Education }) {
+  const dateRange = education.endDate
+    ? `${formatYearMonth(education.startDate)} — ${formatYearMonth(education.endDate)}`
+    : `${formatYearMonth(education.startDate)} — Heute`;
+
+  const subtitle = [education.degree, education.fieldOfStudy]
+    .filter(Boolean)
+    .join(" — ");
+
+  return (
+    <div className="flex-1 min-w-0">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h4 className="font-semibold truncate">{education.institution}</h4>
+          {subtitle && (
+            <p className="text-sm text-muted-foreground truncate">{subtitle}</p>
+          )}
+        </div>
+        <Badge variant={getEducationBadgeVariant(education.type)} className="shrink-0">
+          {education.type}
+        </Badge>
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">{dateRange}</p>
+      {education.grade && (
+        <p className="text-xs text-muted-foreground">Note: {education.grade}</p>
+      )}
+      {education.description && (
+        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+          {education.description}
+        </p>
+      )}
+    </div>
   );
 }

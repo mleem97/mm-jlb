@@ -5,8 +5,6 @@ import type { CoverLetterProps } from "@/lib/export/pdf/types";
 import { clStyles } from "./styles/coverLetter";
 import { LetterSender, LetterRecipient } from "./LetterAddress";
 
-
-
 export function CoverLetterSection({
   personalData,
   coverLetter,
@@ -16,21 +14,12 @@ export function CoverLetterSection({
 }: CoverLetterProps) {
   const font = getFont(layout.fontFamily);
   const fullName = `${personalData.firstName} ${personalData.lastName}`;
-  const today = new Date().toLocaleDateString("de-DE", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
 
   const letterText = coverLetter.fullText
     ? coverLetter.fullText
     : [coverLetter.introduction, coverLetter.mainBody, coverLetter.closing]
         .filter(Boolean)
         .join("\n\n");
-
-  const subject = jobPosting?.jobTitle
-    ? `Bewerbung als ${jobPosting.jobTitle}${jobPosting.referenceNumber ? ` – Referenznummer: ${jobPosting.referenceNumber}` : ""}`
-    : "Bewerbung";
 
   return (
     <Page
@@ -48,6 +37,45 @@ export function CoverLetterSection({
       {/* Address block (for window envelope) - DIN 5008 position */}
       <LetterRecipient personalData={personalData} font={font} fullName={fullName} jobPosting={jobPosting} />
 
+      <LetterOpening
+        personalData={personalData}
+        jobPosting={jobPosting}
+        layout={layout}
+        font={font}
+      />
+
+      {/* Body paragraphs */}
+      {letterText
+        .split("\n")
+        .filter((p) => p.trim().length > 0)
+        .map((p, i) => (
+          <Text key={`cl-p-${i}`} style={{ ...clStyles.body, fontSize: layout.fontSize }}>
+            {p}
+          </Text>
+        ))}
+
+      <LetterClosing
+        coverLetterMeta={coverLetterMeta}
+        layout={layout}
+        font={font}
+        fullName={fullName}
+      />
+    </Page>
+  );
+}
+
+function LetterOpening({ personalData, jobPosting, layout, font }: Pick<CoverLetterProps, "personalData" | "jobPosting" | "layout"> & { font: ReturnType<typeof getFont> }) {
+  const today = new Date().toLocaleDateString("de-DE", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+  const subject = jobPosting?.jobTitle
+    ? `Bewerbung als ${jobPosting.jobTitle}${jobPosting.referenceNumber ? ` – Referenznummer: ${jobPosting.referenceNumber}` : ""}`
+    : "Bewerbung";
+  return (
+    <>
       {/* Date - DIN 5008: right-aligned, below address block */}
       <Text style={{ ...clStyles.date, fontFamily: font.regular }}>
         {personalData.address.city ? `${personalData.address.city}, ` : ""}
@@ -65,17 +93,13 @@ export function CoverLetterSection({
           ? `Sehr geehrte/r ${jobPosting.contactPerson},`
           : "Sehr geehrte Damen und Herren,"}
       </Text>
+    </>
+  );
+}
 
-      {/* Body paragraphs */}
-      {letterText
-        .split("\n")
-        .filter((p) => p.trim().length > 0)
-        .map((p, i) => (
-          <Text key={`cl-p-${i}`} style={{ ...clStyles.body, fontSize: layout.fontSize }}>
-            {p}
-          </Text>
-        ))}
-
+function LetterClosing({ coverLetterMeta, layout, font, fullName }: Pick<CoverLetterProps, "coverLetterMeta" | "layout"> & { font: ReturnType<typeof getFont>; fullName: string }) {
+  return (
+    <>
       {/* Closing with metadata */}
       {(coverLetterMeta?.entryDate || coverLetterMeta?.salaryExpectation) && (
         <Text style={{ ...clStyles.body, fontSize: layout.fontSize }}>
@@ -104,6 +128,6 @@ export function CoverLetterSection({
       <View style={clStyles.attachments}>
         <Text style={{ fontSize: layout.fontSize - 1 }}>Anlagen</Text>
       </View>
-    </Page>
+    </>
   );
 }

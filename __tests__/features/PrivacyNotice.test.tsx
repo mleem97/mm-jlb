@@ -26,8 +26,9 @@ describe("privacy notice hydration and acceptance", () => {
     document.body.appendChild(container);
     const onRecoverableError = vi.fn();
     let root!: ReturnType<typeof hydrateRoot>;
-    await act(async () => {
+    await act(() => {
       root = hydrateRoot(container, element, { onRecoverableError });
+      return Promise.resolve();
     });
     expect(screen.getByRole("dialog", { name: "title" })).toBeInTheDocument();
     expect(onRecoverableError).not.toHaveBeenCalled();

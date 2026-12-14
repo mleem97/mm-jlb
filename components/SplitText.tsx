@@ -30,7 +30,8 @@ function useFontsReady() {
   useEffect(() => {
     let active = true;
     const finish = () => { if (active) setReady(true); };
-    void (document.fonts?.ready ?? Promise.resolve()).then(finish, finish);
+    const fonts = (document as Partial<Pick<Document, "fonts">>).fonts;
+    void (fonts?.ready ?? Promise.resolve()).then(finish, finish);
     return () => { active = false; };
   }, []);
   return ready;

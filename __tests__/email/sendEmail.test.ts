@@ -24,6 +24,7 @@ const accessKey = "test-access-key-".repeat(4);
 
 const smtp: SmtpConfig = { host: "smtp.internal", port: 587, user: "sender@example.com", pass: "private-password", secure: false };
 const email = { to: "recipient@example.com", subject: "Bewerbung", body: "Guten Tag!" };
+const messageId = "<20261214.1@jlb.example.test>";
 const attachment = { filename: "Bewerbung.pdf", content: Buffer.from("test-pdf-bytes").toString("base64"), contentType: "application/pdf" };
 
 beforeEach(() => {
@@ -33,7 +34,7 @@ beforeEach(() => {
   mocks.requestHeaders.mockResolvedValue(new Headers({ Origin: origin, Cookie: accessCookieName(origin) + "=" + createAccessSession(origin, accessKey) }));
   mocks.createTransport.mockReturnValue({ verify: mocks.verify, sendMail: mocks.sendMail, close: mocks.close });
   mocks.verify.mockResolvedValue(true);
-  mocks.sendMail.mockResolvedValue({ messageId: "<mock-message@example.com>" });
+  mocks.sendMail.mockResolvedValue({ messageId });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -71,7 +72,7 @@ describe("SMTP actions", () => {
   it("sends a bounded attachment larger than the previous 1 MiB action limit without a duplicate SMTP verification", async () => {
     const bytes = Buffer.alloc(2 * 1024 * 1024, 97);
     const result = await sendApplicationEmail(smtp, email, [{ ...attachment, content: bytes.toString("base64") }]);
-    expect(result).toEqual({ success: true, messageId: "<mock-message@example.com>" });
+    expect(result).toEqual({ success: true, messageId });
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(mocks.sendMail).toHaveBeenCalledOnce();
     expect(mocks.sendMail.mock.calls[0][0].attachments[0].content).toEqual(bytes);

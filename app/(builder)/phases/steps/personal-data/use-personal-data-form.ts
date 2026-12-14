@@ -25,7 +25,8 @@ function useSaveStatus(lastSaved: Date | null, isDirty: boolean) {
 }
 
 export function usePersonalDataForm() {
-  const { push } = useRouter();
+  const router = useRouter();
+  const push: typeof router.push = (...args) => { router.push(...args); };
   const { personalData, setPersonalData, nextStep, lastSaved } = useApplicationStore();
   const [activeField, setActiveField] = useState<string>("default");
   const form = useForm<PersonalDataForm>({ resolver: zodResolver(personalDataSchema), defaultValues: getPersonalFormDefaults(personalData), mode: "onChange" });

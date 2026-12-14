@@ -1,7 +1,7 @@
 import type { ApplicationState } from "@/types/application";
-import type { ApplicationImportData } from "@/types/import";
 import { applicationDb } from "@/lib/db/applicationDb";
 import { createInitialState } from "./initialState";
+import { createImportedState } from "./importState";
 import type { ApplicationStore, StoreGet, StoreSet } from "./types";
 
 const SAVE_ERROR = "Die Bewerbung konnte nicht in der lokalen Datenbank gespeichert werden. Bitte exportiere eine Sicherung und versuche es erneut.";
@@ -47,31 +47,11 @@ async function saveToDatabase(set: StoreSet, get: StoreGet): Promise<void> {
   }
 }
 
-function importData(set: StoreSet, data: ApplicationImportData): void {
-  const defaults = createInitialState();
-  const totalSteps = data.totalSteps ?? defaults.totalSteps;
-  set({
-    ...defaults,
-    applicationName: data.applicationName ?? "",
-    personalData: data.personalData, workExperience: data.workExperience ?? [], education: data.education ?? [],
-    skills: data.skills ?? [], languages: data.languages ?? [], certificates: data.certificates ?? [], projects: data.projects ?? [],
-    jobPosting: data.jobPosting ?? null, coverLetter: data.coverLetter ?? null, coverLetterMeta: data.coverLetterMeta ?? null,
-    attachments: (data.attachments ?? []).map((attachment) => ({ ...attachment, blob: undefined })),
-    documentSelection: data.documentSelection ?? defaults.documentSelection,
-    layoutConfig: data.layoutConfig ?? defaults.layoutConfig,
-    exportConfig: data.exportConfig ?? defaults.exportConfig,
-    trackerEntries: data.trackerEntries ?? [],
-    currentStep: Math.min(data.currentStep ?? 1, totalSteps), totalSteps,
-    lastSaved: data.lastSaved ? new Date(data.lastSaved) : null,
-    isValid: data.isValid ?? false, saveError: null,
-  });
-}
-
 export function createPersistenceActions(set: StoreSet, get: StoreGet): Pick<ApplicationStore, "importApplicationData" | "resetApplication" | "saveToIndexedDB"> {
   return {
     importApplicationData: (data) => {
       cancelAutosave();
-      importData(set, data);
+      set(createImportedState(data));
       void saveInBackground(get);
     },
     resetApplication: () => { cancelAutosave(); set(createInitialState()); },

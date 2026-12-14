@@ -27,7 +27,7 @@ describe("bounded welcome imports", () => {
 
   it("verifies PDF content and saves the real file under the returned attachment ID", async () => {
     const file = new File(["%PDF-1.7\nCV"], "cv.pdf", { type: "application/pdf" });
-    vi.spyOn(file, "slice").mockReturnValue(Object.assign(new Blob(), { text: async () => "%PDF-" }));
+    vi.spyOn(file, "slice").mockReturnValue(Object.assign(new Blob(), { text: () => Promise.resolve("%PDF-") }));
     const metadata = await savePdfAttachment(file, []);
     expect(database.put).toHaveBeenCalledWith(expect.objectContaining({ id: metadata.id, blob: file, fileType: "pdf" }));
     expect(metadata.fileSize).toBe(file.size);
@@ -35,8 +35,8 @@ describe("bounded welcome imports", () => {
   });
 
   it("does not accept an unrelated file with a PDF extension", async () => {
-    const file = new File(["<html>"], "fake.pdf", { type: "application/pdf" });
-    vi.spyOn(file, "slice").mockReturnValue(Object.assign(new Blob(), { text: async () => "<html" }));
+    const file = new File(["plain text"], "fake.pdf", { type: "application/pdf" });
+    vi.spyOn(file, "slice").mockReturnValue(Object.assign(new Blob(), { text: () => Promise.resolve("plain") }));
     await expect(savePdfAttachment(file, [])).rejects.toThrow("kein gültiges PDF");
     expect(database.put).not.toHaveBeenCalled();
   });

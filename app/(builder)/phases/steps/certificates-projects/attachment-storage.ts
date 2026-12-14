@@ -8,6 +8,7 @@ export type CertificateAttachmentDraft =
   | { kind: "file"; file: File };
 
 export function certificateFileType(file: File): AttachmentFileType {
+  if (file.size === 0) throw new Error("Die Datei ist leer. Bitte wähle eine Datei mit Inhalt.");
   if (file.size > MAX_FILE_SIZE) throw new Error("Datei ist zu groß (max. 10 MB)");
   if (file.type === "application/pdf") return "pdf";
   if (file.type === "image/jpeg" || file.type === "image/png") return "image";
@@ -53,7 +54,7 @@ export async function persistCertificateAttachment(
   previousId: string | undefined,
   attachments: Attachment[],
 ): Promise<Attachment | undefined> {
-  return applicationDb.transaction("rw", applicationDb.attachments, async () => {
+  return await applicationDb.transaction("rw", applicationDb.attachments, async () => {
     const remaining = attachments.filter((attachment) => attachment.id !== previousId);
     const attachment = await prepareAttachment(draft, remaining);
     if (previousId && previousId !== attachment?.id) await applicationDb.attachments.delete(previousId);

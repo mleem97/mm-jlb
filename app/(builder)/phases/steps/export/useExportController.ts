@@ -8,13 +8,18 @@ import { useApplicationStore } from "@/store/applicationStore";
 import type { ExportFormat } from "@/types/exportConfig";
 import { downloadApplication } from "./downloadApplication";
 
+function valueOrFallback(value: string | undefined, fallback: string): string {
+  const text = value ?? "";
+  return text.length > 0 ? text : fallback;
+}
+
 function buildExportFileName(
   lastName: string,
   companyName: string | undefined,
   format: ExportFormat,
 ): string {
-  const safeLast = (lastName || "Bewerbung").replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_");
-  const safeCompany = (companyName || "Firma").replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_");
+  const safeLast = valueOrFallback(lastName, "Bewerbung").replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_");
+  const safeCompany = valueOrFallback(companyName, "Firma").replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_");
   const ext = format === "zip" ? "zip" : format === "json" ? "json" : "pdf";
   return `Bewerbung_${safeLast}_${safeCompany}.${ext}`;
 }
@@ -46,8 +51,8 @@ export function useExportController() {
       // Auto-create tracker entry
       const entry = {
         id: crypto.randomUUID(),
-        companyName: jobPosting?.companyName || "Unbekannt",
-        jobTitle: jobPosting?.jobTitle || "Unbekannt",
+        companyName: valueOrFallback(jobPosting?.companyName, "Unbekannt"),
+        jobTitle: valueOrFallback(jobPosting?.jobTitle, "Unbekannt"),
         appliedAt: new Date().toISOString(),
         // Downloading prepares a draft; delivery is a separate action.
         status: "entwurf" as const,

@@ -71,14 +71,21 @@ describe("locale hydration and subscriptions", () => {
     document.body.appendChild(container);
     const onRecoverableError = vi.fn();
     let root!: ReturnType<typeof hydrateRoot>;
-    await act(async () => {
+    await act(() => {
       root = hydrateRoot(container, element, { onRecoverableError });
+      return Promise.resolve();
     });
     expect(screen.getByText("en:Weiter")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "French" }));
-    await act(async () => { pending.fr.resolve(); });
+    await act(async () => {
+      pending.fr.resolve();
+      await pending.fr.promise;
+    });
     await waitFor(() => { expect(screen.getByText("fr:Suivant")).toBeInTheDocument(); });
-    await act(async () => { pending.en.resolve(); });
+    await act(async () => {
+      pending.en.resolve();
+      await pending.en.promise;
+    });
     expect(screen.getByText("fr:Suivant")).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("fr");
     expect(onRecoverableError).not.toHaveBeenCalled();

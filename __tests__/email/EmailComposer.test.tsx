@@ -82,7 +82,7 @@ describe("email draft and SMTP settings", () => {
     render(<EmailComposer />);
     fireEvent.click(screen.getByRole("button", { name: "configureSmtp" }));
     expect(screen.getByPlaceholderText("smtp.gmail.com")).toHaveValue(savedSmtp.host);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "testConnection" })));
+    await act(() => Promise.resolve(fireEvent.click(screen.getByRole("button", { name: "testConnection" }))));
     expect(mocks.testSmtpConnection).toHaveBeenCalledWith(savedSmtp);
     expect(screen.getByText("connected")).toBeInTheDocument();
   });
@@ -118,12 +118,16 @@ describe("email draft and SMTP settings", () => {
   it("does not mark changed settings as verified when an older connection test finishes", async () => {
     window.localStorage.setItem("jlb:smtp:config", JSON.stringify(savedSmtp));
     let finish!: (value: { success: boolean }) => void;
-    mocks.testSmtpConnection.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const pending = new Promise<{ success: boolean }>((resolve) => { finish = resolve; });
+    mocks.testSmtpConnection.mockReturnValue(pending);
     render(<EmailComposer />);
     fireEvent.click(screen.getByRole("button", { name: "configureSmtp" }));
     fireEvent.click(screen.getByRole("button", { name: "testConnection" }));
     fireEvent.change(screen.getByPlaceholderText("smtp.gmail.com"), { target: { value: "smtp.changed.example" } });
-    await act(async () => { finish({ success: true }); });
+    await act(async () => {
+      finish({ success: true });
+      await pending;
+    });
     expect(screen.queryByText("connected")).not.toBeInTheDocument();
   });
 

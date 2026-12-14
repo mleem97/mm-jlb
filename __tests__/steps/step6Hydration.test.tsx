@@ -42,7 +42,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(async () => { clientRoot?.unmount(); });
+  await act(() => {
+    clientRoot?.unmount();
+    return Promise.resolve();
+  });
   host?.remove();
   clientRoot = undefined;
   host = undefined;
@@ -59,7 +62,10 @@ async function hydrateStep6() {
   expect(container.querySelector("input")).toBeNull();
   document.body.appendChild(container);
   const recoverable = vi.fn();
-  await act(async () => { clientRoot = hydrateRoot(container, page, { onRecoverableError: recoverable }); });
+  await act(() => {
+    clientRoot = hydrateRoot(container, page, { onRecoverableError: recoverable });
+    return Promise.resolve();
+  });
   expect(recoverable).not.toHaveBeenCalled();
   expect(screen.queryByText("Bewerbung wird geladen…")).not.toBeInTheDocument();
 }

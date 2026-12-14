@@ -12,7 +12,6 @@ import type { CVProps } from "@/lib/export/pdf/types";
 export function ExecutiveCV({ state, layout }: CVProps) {
   const pc = layout.primaryColor;
   const {
-    personalData,
     workExperience,
     education,
     skills,
@@ -20,7 +19,6 @@ export function ExecutiveCV({ state, layout }: CVProps) {
     certificates,
     projects,
   } = state;
-  const showPhoto = layout.showPhoto && personalData.photo;
   const isMinimal = layout.headerStyle === "minimal";
 
   const s = createExecutiveCVStyles(layout);
@@ -28,30 +26,7 @@ export function ExecutiveCV({ state, layout }: CVProps) {
   return (
     <Page size="A4" style={s.page} wrap>
       {/* Header */}
-      <View style={s.header}>
-        <View style={s.headerInfo}>
-          <Text style={isMinimal ? s.nameMinimal : s.name}>
-            {personalData.firstName} {personalData.lastName}
-          </Text>
-          <Text style={s.contactLine}>
-            {[personalData.email, personalData.phone].filter(Boolean).join("  ·  ")}
-          </Text>
-          <Text style={s.contactLine}>
-            {[
-              personalData.address.street,
-              [personalData.address.zip, personalData.address.city].filter(Boolean).join(" "),
-            ]
-              .filter(Boolean)
-              .join(", ")}
-          </Text>
-          {personalData.linkedInUrl && (
-            <Text style={s.contactLine}>{personalData.linkedInUrl}</Text>
-          )}
-        </View>
-        {showPhoto && (
-          <Image src={showPhoto} style={s.photo} />
-        )}
-      </View>
+      <ExecutiveHeader state={state} layout={layout} s={s} />
       <View style={isMinimal ? s.headerDividerMinimal : s.headerDivider} />
 
       {/* Work Experience */}
@@ -72,5 +47,37 @@ export function ExecutiveCV({ state, layout }: CVProps) {
       {/* Certificates */}
       <ExecutiveCertificates certificates={certificates} s={s} />
     </Page>
+  );
+}
+
+function ExecutiveHeader({ state, layout, s }: CVProps & { s: ReturnType<typeof createExecutiveCVStyles> }) {
+  const personalData = state.personalData;
+  const showPhoto = layout.showPhoto && personalData.photo;
+  const isMinimal = layout.headerStyle === "minimal";
+  return (
+    <View style={s.header}>
+      <View style={s.headerInfo}>
+        <Text style={isMinimal ? s.nameMinimal : s.name}>
+          {personalData.firstName} {personalData.lastName}
+        </Text>
+        <Text style={s.contactLine}>
+          {[personalData.email, personalData.phone].filter(Boolean).join("  ·  ")}
+        </Text>
+        <Text style={s.contactLine}>
+          {[
+            personalData.address.street,
+            [personalData.address.zip, personalData.address.city].filter(Boolean).join(" "),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </Text>
+        {personalData.linkedInUrl && (
+          <Text style={s.contactLine}>{personalData.linkedInUrl}</Text>
+        )}
+      </View>
+      {showPhoto && (
+        <Image src={showPhoto} style={s.photo} />
+      )}
+    </View>
   );
 }

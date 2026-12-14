@@ -53,9 +53,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.dispatchEvent(new StorageEvent("storage", { key: null }));
-  mocks.complete.mockImplementation(async (prompt: string) => {
+  mocks.complete.mockImplementation((prompt: string) => {
     mocks.completionOptions?.onFinish?.(prompt, generatedLetter);
-    return generatedLetter;
+    return Promise.resolve(generatedLetter);
   });
 });
 
@@ -69,7 +69,7 @@ describe("cover letter generation", () => {
     render(<Step6CoverLetter />);
     fireEvent.click(screen.getByRole("button", { name: /subStepCoverLetter/ }));
     fireEvent.click(screen.getByRole("button", { name: "ai" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "generate" })));
+    await act(() => Promise.resolve(fireEvent.click(screen.getByRole("button", { name: "generate" }))));
     expect(mocks.complete).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
       body: expect.objectContaining({ provider: "ollama", apiKey: "", baseURL: "http://ollama:11434/v1" }),
     }));
@@ -88,7 +88,7 @@ describe("cover letter generation", () => {
     render(<Step6CoverLetter />);
     fireEvent.click(screen.getByRole("button", { name: /subStepCoverLetter/ }));
     fireEvent.click(screen.getByRole("button", { name: "ai" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "generate" })));
+    await act(() => Promise.resolve(fireEvent.click(screen.getByRole("button", { name: "generate" }))));
     expect(mocks.complete).not.toHaveBeenCalled();
     expect(mocks.toastError).toHaveBeenCalledWith("apiKeyMissing", expect.any(Object));
   });

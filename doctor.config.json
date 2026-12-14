@@ -24,9 +24,8 @@
       },
       {
         "files": [
-          "app/[(]builder[)]/phases/steps/Step7Layout.tsx",
-          "app/[(]builder[)]/phases/steps/Step8Attachments.tsx",
-          "app/[(]builder[)]/phases/steps/complete/CompletionSummary.tsx",
+          "app/[(]builder[)]/phases/steps/layout/view/DocumentStepOverview.tsx",
+          "app/[(]builder[)]/phases/steps/complete/CompletionSummaryDetails.tsx",
           "app/[(]builder[)]/phases/steps/export/ExportTrackerSection.tsx"
         ],
         "rules": [

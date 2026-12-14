@@ -11,9 +11,7 @@ const { Page, Text, View } = ReactPDF;
 import type { CVProps } from "@/lib/export/pdf/types";
 
 export function TechCV({ state, layout }: CVProps) {
-  const fs = layout.fontSize;
   const {
-    personalData,
     workExperience,
     education,
     skills,
@@ -24,36 +22,14 @@ export function TechCV({ state, layout }: CVProps) {
 
   // Helper: Categorize skills into tech groups
 
-
   const techStack = categorizeTechSkills(skills);
 
   const s = createTechCVStyles(layout);
 
-  const isMinimal = layout.headerStyle === "minimal";
-
   return (
     <Page size="A4" style={s.page} wrap>
       {/* Header */}
-      <View style={isMinimal ? { ...s.header, paddingBottom: 5, marginBottom: 8 } : s.header}>
-        <Text style={isMinimal ? { ...s.name, fontSize: fs + 2 } : s.name}>
-          {personalData.firstName} {personalData.lastName}
-        </Text>
-        {!isMinimal && state.jobPosting?.jobTitle && (
-          <Text style={s.subtitle}>{state.jobPosting.jobTitle}</Text>
-        )}
-        <Text style={s.contact}>
-          {[personalData.email, personalData.phone]
-            .filter(Boolean)
-            .join(" • ")}
-        </Text>
-        {!isMinimal && (personalData.linkedInUrl || personalData.portfolioUrl) && (
-          <Text style={s.linkText}>
-            {[personalData.linkedInUrl, personalData.portfolioUrl]
-              .filter(Boolean)
-              .join(" • ")}
-          </Text>
-        )}
-      </View>
+      <TechHeader state={state} layout={layout} s={s} />
 
       {/* Tech Stack Section - FIRST! */}
       <TechSkills skills={skills} s={s} techStack={techStack} />
@@ -73,5 +49,33 @@ export function TechCV({ state, layout }: CVProps) {
       {/* Languages */}
       <TechLanguages languages={languages} s={s} />
     </Page>
+  );
+}
+
+function TechHeader({ state, layout, s }: CVProps & { s: ReturnType<typeof createTechCVStyles> }) {
+  const personalData = state.personalData;
+  const fs = layout.fontSize;
+  const isMinimal = layout.headerStyle === "minimal";
+  return (
+    <View style={isMinimal ? { ...s.header, paddingBottom: 5, marginBottom: 8 } : s.header}>
+      <Text style={isMinimal ? { ...s.name, fontSize: fs + 2 } : s.name}>
+        {personalData.firstName} {personalData.lastName}
+      </Text>
+      {!isMinimal && state.jobPosting?.jobTitle && (
+        <Text style={s.subtitle}>{state.jobPosting.jobTitle}</Text>
+      )}
+      <Text style={s.contact}>
+        {[personalData.email, personalData.phone]
+          .filter(Boolean)
+          .join(" • ")}
+      </Text>
+      {!isMinimal && (personalData.linkedInUrl || personalData.portfolioUrl) && (
+        <Text style={s.linkText}>
+          {[personalData.linkedInUrl, personalData.portfolioUrl]
+            .filter(Boolean)
+            .join(" • ")}
+        </Text>
+      )}
+    </View>
   );
 }

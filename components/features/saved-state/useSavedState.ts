@@ -25,12 +25,12 @@ export function savedStatePreview(raw: string | null, unknownUser: string, unkno
     if (!parsed.success) return null;
     const state = parsed.data.state;
     const name = [state.personalData?.firstName, state.personalData?.lastName].filter(Boolean).join(" ");
-    const hasContent = name || state.workExperience?.length || state.education?.length || state.skills?.length
-      || state.coverLetter?.introduction || state.coverLetter?.mainBody;
+    const hasContent = [name, state.workExperience?.length, state.education?.length, state.skills?.length,
+      state.coverLetter?.introduction, state.coverLetter?.mainBody].some(Boolean);
     if (!hasContent) return null;
     const date = state.lastSaved ? new Date(state.lastSaved) : null;
     return {
-      name: name || unknownUser,
+      name: name.length > 0 ? name : unknownUser,
       date: date && Number.isFinite(date.getTime()) ? date.toLocaleString("de-DE", {
         day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
       }) : unknownDate,

@@ -11,7 +11,7 @@ vi.mock("@/lib/db/applicationDb", () => ({ applicationDb: { attachments: {} } })
 async function fileFromBlob(blob: Blob): Promise<File> {
   const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => { reject(reader.error); };
+    reader.onerror = () => { reject(new Error("Could not read the exported ZIP archive", { cause: reader.error })); };
     reader.onload = () => {
       if (reader.result instanceof ArrayBuffer) resolve(reader.result);
       else reject(new Error("Missing binary file content"));

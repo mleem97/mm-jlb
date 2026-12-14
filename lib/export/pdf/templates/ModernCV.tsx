@@ -11,10 +11,8 @@ import type { CVProps } from "@/lib/export/pdf/types";
 import { DIN_MARGIN_LEFT, DIN_MARGIN_RIGHT } from "@/lib/export/pdf/constants";
 
 export function ModernCV({ state, layout }: CVProps) {
-  const fs = layout.fontSize;
   const pc = layout.primaryColor;
   const {
-    personalData,
     workExperience,
     education,
     skills,
@@ -22,11 +20,8 @@ export function ModernCV({ state, layout }: CVProps) {
     certificates,
     projects,
   } = state;
-  const showPhoto = layout.showPhoto && personalData.photo;
 
   const s = createModernCVStyles(layout);
-
-  const isMinimal = layout.headerStyle === "minimal";
 
   return (
     <Page size="A4" style={s.page} wrap>
@@ -34,45 +29,7 @@ export function ModernCV({ state, layout }: CVProps) {
       <View style={s.accentBar} fixed />
 
       {/* Colored Header */}
-      <View style={isMinimal ? { ...s.headerBg, padding: `12 ${DIN_MARGIN_RIGHT} 10 ${DIN_MARGIN_LEFT}` } : s.headerBg}>
-        <View style={s.headerInfo}>
-          <Text style={isMinimal ? { ...s.name, fontSize: fs + 4 } : s.name}>
-            {personalData.firstName} {personalData.lastName}
-          </Text>
-          {!isMinimal && state.jobPosting?.jobTitle && (
-            <Text style={s.headerSub}>
-              {state.jobPosting.jobTitle}
-            </Text>
-          )}
-          {isMinimal ? (
-            <Text style={{ ...s.contactItem, marginTop: 4 }}>
-              {[personalData.email, personalData.phone, personalData.address.city].filter(Boolean).join(" · ")}
-            </Text>
-          ) : (
-            <View style={s.contactRow}>
-              {personalData.email && (
-                <Text style={s.contactItem}>{personalData.email}</Text>
-              )}
-              {personalData.phone && (
-                <Text style={s.contactItem}>{personalData.phone}</Text>
-              )}
-              {personalData.address.city && (
-                <Text style={s.contactItem}>
-                  {personalData.address.zip} {personalData.address.city}
-                </Text>
-              )}
-              {personalData.linkedInUrl && (
-                <Text style={s.contactItem}>
-                  {personalData.linkedInUrl}
-                </Text>
-              )}
-            </View>
-          )}
-        </View>
-        {showPhoto && (
-          <Image src={showPhoto} style={isMinimal ? { ...s.photo, width: 48, height: 48, borderRadius: 24 } : s.photo} />
-        )}
-      </View>
+      <ModernHeader state={state} layout={layout} s={s} />
 
       {/* Body */}
       <View style={s.body}>
@@ -95,5 +52,59 @@ export function ModernCV({ state, layout }: CVProps) {
         <StandardProjects projects={projects} s={s} pc={pc} />
       </View>
     </Page>
+  );
+}
+
+function ModernHeader({ state, layout, s }: CVProps & { s: ReturnType<typeof createModernCVStyles> }) {
+  const personalData = state.personalData;
+  const fs = layout.fontSize;
+  const showPhoto = layout.showPhoto && personalData.photo;
+  const isMinimal = layout.headerStyle === "minimal";
+  return (
+    <View style={isMinimal ? { ...s.headerBg, padding: `12 ${DIN_MARGIN_RIGHT} 10 ${DIN_MARGIN_LEFT}` } : s.headerBg}>
+      <View style={s.headerInfo}>
+        <Text style={isMinimal ? { ...s.name, fontSize: fs + 4 } : s.name}>
+          {personalData.firstName} {personalData.lastName}
+        </Text>
+        {!isMinimal && state.jobPosting?.jobTitle && (
+          <Text style={s.headerSub}>
+            {state.jobPosting.jobTitle}
+          </Text>
+        )}
+        {isMinimal ? (
+          <Text style={{ ...s.contactItem, marginTop: 4 }}>
+            {[personalData.email, personalData.phone, personalData.address.city].filter(Boolean).join(" · ")}
+          </Text>
+        ) : (
+          <ModernContact personalData={personalData} s={s} />
+        )}
+      </View>
+      {showPhoto && (
+        <Image src={showPhoto} style={isMinimal ? { ...s.photo, width: 48, height: 48, borderRadius: 24 } : s.photo} />
+      )}
+    </View>
+  );
+}
+
+function ModernContact({ personalData, s }: { personalData: CVProps["state"]["personalData"]; s: ReturnType<typeof createModernCVStyles> }) {
+  return (
+    <View style={s.contactRow}>
+      {personalData.email && (
+        <Text style={s.contactItem}>{personalData.email}</Text>
+      )}
+      {personalData.phone && (
+        <Text style={s.contactItem}>{personalData.phone}</Text>
+      )}
+      {personalData.address.city && (
+        <Text style={s.contactItem}>
+          {personalData.address.zip} {personalData.address.city}
+        </Text>
+      )}
+      {personalData.linkedInUrl && (
+        <Text style={s.contactItem}>
+          {personalData.linkedInUrl}
+        </Text>
+      )}
+    </View>
   );
 }

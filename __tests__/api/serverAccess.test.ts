@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
 import { GET, POST, DELETE } from "@/app/api/server-access/route";
 import { auth, serverAccessStatus } from "@/lib/security/serverAccess";
@@ -113,7 +114,7 @@ describe("server feature authorization", () => {
   });
 
   it("rejects an incorrect key without echoing credentials", async () => {
-    const secret = "incorrect-private-access-key";
+    const secret = randomBytes(32).toString("hex");
     const response = await POST(request("POST", secret));
     expect(response.status).toBe(401);
     expect(response.headers.has("set-cookie")).toBe(false);

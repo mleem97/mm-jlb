@@ -32,7 +32,8 @@ describe("completion hydration and motion", () => {
   it("hydrates persisted ratings without changing the server's initial markup", async () => {
     localStorage.setItem("jlb-builder-feedback", "4");
     const host = document.createElement("div");
-    host.innerHTML = renderToString(<FeedbackStars />);
+    const serverDocument = new DOMParser().parseFromString(renderToString(<FeedbackStars />), "text/html");
+    host.replaceChildren(...Array.from(serverDocument.body.childNodes, (node) => document.importNode(node, true)));
     document.body.appendChild(host);
     expect(host.querySelectorAll("button")).toHaveLength(5);
     const recoverable = vi.fn();
@@ -40,7 +41,10 @@ describe("completion hydration and motion", () => {
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByText("feedbackThanksShort")).toBeInTheDocument();
     expect(recoverable).not.toHaveBeenCalled();
-    await act(async () => { root.unmount(); });
+    await act(() => {
+      root.unmount();
+      return Promise.resolve();
+    });
     host.remove();
   });
 

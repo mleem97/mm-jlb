@@ -35,7 +35,11 @@ async function uploadAttachment(file: File, dependencies: UploadDependencies) {
   }
 }
 
-export async function uploadAttachmentFiles(files: File[], dependencies: UploadDependencies) {
+/**
+ * Reports validation/storage failures per file and continues the batch.
+ * Unexpected failures reject the batch for the calling UI boundary to report.
+ */
+export async function uploadAttachmentFiles(files: File[], dependencies: UploadDependencies): Promise<void> {
   // Each persisted file changes the quota used by the next validation.
   for (const file of files) {
     await uploadAttachment(file, dependencies);

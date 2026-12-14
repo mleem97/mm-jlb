@@ -36,7 +36,10 @@ describe("shared server access session UI", () => {
     await act(async () => { await access.unlockServerAccess("test-only-access-key"); });
     expect(screen.getByText("authorized")).toBeInTheDocument();
     expect(signal?.aborted).toBe(true);
-    await act(async () => { pending.resolve(Response.json({ configured: true, authorized: false })); });
+    await act(async () => {
+      pending.resolve(Response.json({ configured: true, authorized: false }));
+      await pending.promise;
+    });
     expect(screen.getByText("authorized")).toBeInTheDocument();
   });
 
