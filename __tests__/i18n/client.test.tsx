@@ -55,8 +55,10 @@ describe("locale hydration and subscriptions", () => {
     const markup = renderToString(element);
     expect(markup).toContain("de");
     expect(markup).toContain("Weiter");
+    // Parse trusted React server output in a detached, inert document.
+    const serverDocument = new DOMParser().parseFromString(markup, "text/html");
     const container = document.createElement("div");
-    container.innerHTML = markup;
+    container.replaceChildren(...Array.from(serverDocument.body.childNodes, (node) => document.importNode(node, true)));
     document.body.appendChild(container);
     const onRecoverableError = vi.fn();
     let root!: ReturnType<typeof hydrateRoot>;

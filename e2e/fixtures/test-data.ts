@@ -57,6 +57,34 @@ export const testEducation: Education = {
   endDate: "2020-03",
 };
 
+function buildDocumentSettings(): Pick<
+  ApplicationState,
+  "documentSelection" | "layoutConfig" | "exportConfig"
+> {
+  return {
+    documentSelection: {
+      includeCoverLetter: true,
+      includeCV: true,
+      includeCoverPage: false,
+    },
+    layoutConfig: {
+      templateId: "classic",
+      primaryColor: "#1a365d",
+      secondaryColor: "#e2e8f0",
+      fontFamily: "Inter",
+      fontSize: 12,
+      headerStyle: "centered",
+      photoPosition: "top-right",
+      showPhoto: true,
+    },
+    exportConfig: {
+      format: "pdf",
+      pdfMode: "bundle",
+      includeAttachments: true,
+    },
+  };
+}
+
 /**
  * Build a Zustand-compatible localStorage payload for seeding the app state.
  */
@@ -82,26 +110,7 @@ export function buildStorageState(overrides?: Partial<ApplicationState>) {
     coverLetter: null,
     coverLetterMeta: null,
     attachments: [],
-    documentSelection: {
-      includeCoverLetter: true,
-      includeCV: true,
-      includeCoverPage: false,
-    },
-    layoutConfig: {
-      templateId: "classic",
-      primaryColor: "#1a365d",
-      secondaryColor: "#e2e8f0",
-      fontFamily: "Inter",
-      fontSize: 12,
-      headerStyle: "centered",
-      photoPosition: "top-right",
-      showPhoto: true,
-    },
-    exportConfig: {
-      format: "pdf",
-      pdfMode: "bundle",
-      includeAttachments: true,
-    },
+    ...buildDocumentSettings(),
     trackerEntries: [],
     lastSaved: null,
     isValid: false,

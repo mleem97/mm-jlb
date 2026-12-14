@@ -18,8 +18,10 @@ afterEach(() => {
 describe("privacy notice hydration and acceptance", () => {
   it("hydrates a first visit without a mismatch, then shows the notice and remembers acceptance", async () => {
     const element = <main><PrivacyNotice /></main>;
+    // Parse trusted React server output in a detached, inert document.
+    const serverDocument = new DOMParser().parseFromString(renderToString(element), "text/html");
     const container = document.createElement("div");
-    container.innerHTML = renderToString(element);
+    container.replaceChildren(...Array.from(serverDocument.body.childNodes, (node) => document.importNode(node, true)));
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     document.body.appendChild(container);
     const onRecoverableError = vi.fn();
