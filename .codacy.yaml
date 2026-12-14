@@ -1,0 +1,7 @@
+---
+engines:
+  lizard:
+    # pnpm generates this dependency graph; source-length rules do not apply.
+    # Keep it available to security scanners and pnpm audit.
+    exclude_paths:
+      - "pnpm-lock.yaml"

@@ -1,7 +1,8 @@
 import React, { type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UseCompletionOptions } from "@ai-sdk/react";
+// Type-only SDK contract; useCompletion is fully mocked below and makes no AI calls.
+import type { UseCompletionOptions } from "@ai-sdk/react"; // nosemgrep: ai.typescript.detect-vercel-ai.detect-vercel-ai
 
 const mocks = vi.hoisted(() => ({
   complete: vi.fn(),
