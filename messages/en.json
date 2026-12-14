@@ -574,12 +574,13 @@
     "enterRecipient": "Please enter a recipient address",
     "enterSubject": "Please enter a subject",
     "pdfError": "Could not create PDF",
+    "attachmentTooLarge": "The PDF is too large to send by email (maximum 10 MiB). Please reduce the size of photos or attachments.",
     "sendError": "Email sending failed",
     "sendFailed": "Sending failed",
     "preset": "Preset",
     "template": "Template",
     "templateApplied": "Template \"{name}\" applied",
-    "attachPdf": "The application will be automatically attached as a PDF.",
+    "attachPdf": "The application will be automatically attached as a PDF (maximum 10 MiB).",
     "smtpPrivacy": "SMTP data is only stored in your browser and never on the server."
   },
   "pwa": {
@@ -608,6 +609,8 @@
     "cancel": "Cancel",
     "deleteFinal": "Delete permanently",
     "deleted": "All data has been deleted.",
+    "deleting": "Deleting data…",
+    "deleteFailed": "Some data could not be deleted. Please try again or clear this site's data in your browser settings.",
     "export": "Export data",
     "import": "Import data"
   },

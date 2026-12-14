@@ -1,12 +1,12 @@
 /**
  * AI provider factory for cover letter generation.
- * Supports OpenAI, Anthropic, and Google (Gemini).
+ * Supports OpenAI, Anthropic, Google and Chat Completions-compatible providers.
  * API keys are passed per-request — never stored server-side.
  */
 
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGoogle } from "@ai-sdk/google";
 
 export type AIProvider = "openai" | "anthropic" | "google" | "ollama" | "perplexity" | "kimi";
 
@@ -74,7 +74,7 @@ export function createAIModel(config: AIProviderConfig) {
       return anthropic(config.model);
     }
     case "google": {
-      const google = createGoogleGenerativeAI({ apiKey: config.apiKey });
+      const google = createGoogle({ apiKey: config.apiKey });
       return google(config.model);
     }
     case "ollama": {
@@ -82,7 +82,7 @@ export function createAIModel(config: AIProviderConfig) {
         baseURL: config.baseURL || "http://localhost:11434/v1",
         apiKey: config.apiKey || "ollama",
       });
-      return ollama(config.model);
+      return ollama.chat(config.model);
     }
     case "perplexity": {
       const perplexity = createOpenAI({
@@ -90,7 +90,7 @@ export function createAIModel(config: AIProviderConfig) {
         apiKey: config.apiKey,
         name: "perplexity",
       });
-      return perplexity(config.model);
+      return perplexity.chat(config.model);
     }
     case "kimi": {
       const kimi = createOpenAI({
@@ -98,7 +98,7 @@ export function createAIModel(config: AIProviderConfig) {
         apiKey: config.apiKey,
         name: "kimi",
       });
-      return kimi(config.model);
+      return kimi.chat(config.model);
     }
     default:
       throw new Error(`Unknown AI provider: ${config.provider}`);

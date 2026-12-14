@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 export const alt = "Job Letter Builder von Meyer Media";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -35,7 +35,7 @@ export default async function OGImage() {
           >
             📝
           </div>
-          <div style={{ color: "white" }}>
+          <div style={{ color: "white", display: "flex", flexDirection: "column" }}>
             <h1 style={{ fontSize: 72, margin: 0 }}>Job Letter Builder</h1>
             <p style={{ fontSize: 32, margin: 0, color: "#D8DEE9" }}>
               Professionelle Bewerbungen in Minuten

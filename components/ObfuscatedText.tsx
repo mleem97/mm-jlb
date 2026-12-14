@@ -75,7 +75,12 @@ export function ObfuscatedAction({
 }: ObfuscatedActionProps) {
   const handleClick = () => {
     const decoded = atob(encoded);
-    window.location.href = `${actionType}:${decoded}`;
+    // These protocols open the user's mail or phone app, outside Next routing.
+    if (actionType === "mailto") {
+      window.location.href = `mailto:${decoded}`;
+    } else {
+      window.location.href = `tel:${decoded}`;
+    }
   };
 
   return (

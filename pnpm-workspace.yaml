@@ -1,9 +1,18 @@
 packages:
   - .
 
-onlyBuiltDependencies:
-  - '@parcel/watcher'
-  - '@swc/core'
-  - esbuild
-  - sharp
-  - unrs-resolver
+# Keep dependency lifecycle scripts explicit for pnpm 12, including Docker builds.
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+
+engineStrict: true
+minimumReleaseAgeExclude:
+  - '@hookform/resolvers@7.0.16'
+  - jsdom@31.3.0
+  - nodemailer@10.6.7
+  - whatwg-url@17.3.2
+strictPeerDependencies: true

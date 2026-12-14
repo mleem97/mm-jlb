@@ -1,45 +1,44 @@
 import { test, expect } from "@playwright/test";
 import { seedAppState, fillPersonalDataForm, navigateTo } from "./fixtures/helpers";
+import { testJobPosting, testWorkExperience } from "./fixtures/test-data";
 
 test.describe("Wizard Flow", () => {
   test("should fill personal data and navigate to next step", async ({ page }) => {
-    await navigateTo(page, "/phases/persoenliche-daten");
+    await navigateTo(page, "/intro");
+    await page.getByRole("button", { name: "Neu starten", exact: true }).click();
+    await expect(page).toHaveURL(/\/phases\/persoenliche-daten$/);
 
     await fillPersonalDataForm(page);
 
-    // Wait for form validation
-    await page.waitForTimeout(500);
-
-    // Click "Weiter" button
-    const nextButton = page.getByRole("button", { name: /weiter/i });
+    const nextButton = page.getByRole("button", { name: "Weiter", exact: true });
     await expect(nextButton).toBeEnabled();
     await nextButton.click();
 
-    // Should navigate to step 2
-    await page.waitForURL(/\/phases\/berufserfahrung/);
+    await expect(page).toHaveURL(/\/phases\/berufserfahrung$/);
+    await expect(page.getByText("Schritt 2 von 9: Berufserfahrung", { exact: true })).toBeVisible();
   });
 
   test("should load step 2 with seeded data", async ({ page }) => {
     await seedAppState(page);
     await navigateTo(page, "/phases/berufserfahrung");
 
-    // Page should load without errors
-    await expect(page.locator("body")).toContainText(/Berufserfahrung|Schritt 2/i);
+    await expect(page.getByRole("heading", { name: testWorkExperience.jobTitle, exact: true })).toBeVisible();
+    await expect(page.getByText(testWorkExperience.company, { exact: true })).toBeVisible();
   });
 
   test("should load cover letter step with seeded data", async ({ page }) => {
     await seedAppState(page);
     await navigateTo(page, "/phases/anschreiben");
 
-    // Should see sub-steps
-    await expect(page.locator("body")).toContainText(/Stelleninfos|Anschreiben/i);
+    await expect(page.getByLabel(/^Firmenname\b/)).toHaveValue(testJobPosting.companyName);
+    await expect(page.getByLabel(/^Stellentitel\b/)).toHaveValue(testJobPosting.jobTitle);
   });
 
   test("should load export step with seeded data", async ({ page }) => {
     await seedAppState(page);
     await navigateTo(page, "/phases/export");
 
-    // Should see export format options
-    await expect(page.locator("body")).toContainText(/PDF|ZIP|JSON/i);
+    await expect(page.getByRole("heading", { name: "Export-Format wählen", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "PDF herunterladen", exact: true })).toBeVisible();
   });
 });

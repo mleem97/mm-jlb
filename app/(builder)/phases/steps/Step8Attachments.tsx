@@ -84,12 +84,6 @@ const CATEGORY_KEYS: Record<AttachmentCategory, string> = {
   sonstiges: "types.sonstiges",
 };
 
-const SMART_TIPS = [
-  "Arbeitszeugnisse in umgekehrt chronologischer Reihenfolge sortieren",
-  "PDF-Dateien bevorzugen — sie werden von ATS-Systemen am besten verarbeitet",
-  "Gesamtgröße unter 10 MB halten für E-Mail-Bewerbungen",
-];
-
 const ACCEPT_STRING =
   "application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -385,7 +379,7 @@ export default function Step8Attachments() {
         }
       }
     },
-    [attachments, addAttachment],
+    [attachments, addAttachment, t],
   );
 
   // ─── Drop handlers ──────────────────────────────────────
@@ -432,7 +426,7 @@ export default function Step8Attachments() {
       await applicationDb.attachments.update(id, { category });
       toast.success(t("categoryUpdated"));
     },
-    [updateAttachment],
+    [updateAttachment, t],
   );
 
   // ─── Preview ──────────────────────────────────────────────
@@ -465,7 +459,7 @@ export default function Step8Attachments() {
     } catch {
       toast.error(t("previewFailed"));
     }
-  }, []);
+  }, [t]);
 
   const closePreview = useCallback(() => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -486,7 +480,7 @@ export default function Step8Attachments() {
       });
       toast.success(t("attachmentRemoved"));
     },
-    [removeAttachment],
+    [removeAttachment, t],
   );
 
   // ─── DnD ──────────────────────────────────────────────────
@@ -502,7 +496,7 @@ export default function Step8Attachments() {
         }
       }
     },
-    [attachments, reorderAttachments],
+    [attachments, reorderAttachments, t],
   );
 
   // ─── Title change ────────────────────────────────────────

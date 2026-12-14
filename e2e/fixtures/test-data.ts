@@ -2,7 +2,12 @@
  * Seed data for E2E tests.
  */
 
-export const testPersonalData = {
+import type { ApplicationState, PersonalData } from "@/types/application";
+import type { Education } from "@/types/education";
+import type { JobPosting } from "@/types/jobPosting";
+import type { WorkExperience } from "@/types/workExperience";
+
+export const testPersonalData: PersonalData = {
   firstName: "Max",
   lastName: "Mustermann",
   email: "max.mustermann@example.com",
@@ -15,7 +20,7 @@ export const testPersonalData = {
   },
 };
 
-export const testJobPosting = {
+export const testJobPosting: JobPosting = {
   companyName: "TechCorp GmbH",
   companyAddress: {
     street: "Techstraße 1",
@@ -25,23 +30,26 @@ export const testJobPosting = {
   contactPerson: "Frau Schmidt",
   jobTitle: "Senior Frontend-Entwickler",
   referenceNumber: "REF-2026-042",
-  source: "linkedin" as const,
+  source: "linkedin",
   jobDescriptionText:
     "Wir suchen einen erfahrenen Frontend-Entwickler mit React-Kenntnissen für unser Berliner Team.",
 };
 
-export const testWorkExperience = {
+export const testWorkExperience: WorkExperience = {
   id: "test-exp-1",
   company: "WebDev AG",
-  position: "Frontend-Entwickler",
+  jobTitle: "Frontend-Entwickler",
   startDate: "2020-01",
   endDate: "2024-12",
   description: "Entwicklung von React-Anwendungen",
-  isCurrent: false,
+  isCurrentJob: false,
+  tasks: ["Entwicklung von React-Anwendungen"],
+  achievements: [],
 };
 
-export const testEducation = {
+export const testEducation: Education = {
   id: "test-edu-1",
+  type: "Bachelor",
   institution: "TU München",
   degree: "Bachelor of Science",
   fieldOfStudy: "Informatik",
@@ -52,62 +60,56 @@ export const testEducation = {
 /**
  * Build a Zustand-compatible localStorage payload for seeding the app state.
  */
-export function buildStorageState(overrides?: Record<string, unknown>) {
-  return JSON.stringify({
-    state: {
-      currentStep: 1,
-      totalSteps: 9,
-      applicationName: "",
-      personalData: {
-        ...testPersonalData,
-        birthDate: undefined,
-        birthPlace: undefined,
-        nationality: undefined,
-        linkedInUrl: undefined,
-        portfolioUrl: undefined,
-        photo: undefined,
-      },
-      workExperience: [testWorkExperience],
-      education: [testEducation],
-      skills: [
-        { id: "s1", name: "React", level: "expert", category: "frontend" },
-        { id: "s2", name: "TypeScript", level: "advanced", category: "frontend" },
-      ],
-      languages: [
-        { id: "l1", name: "Deutsch", level: "native" },
-        { id: "l2", name: "Englisch", level: "fluent" },
-      ],
-      certificates: [],
-      projects: [],
-      jobPosting: testJobPosting,
-      coverLetter: null,
-      coverLetterMeta: null,
-      attachments: [],
-      documentSelection: {
-        includeCoverLetter: true,
-        includeCV: true,
-        includeCoverPage: false,
-      },
-      layoutConfig: {
-        templateId: "classic",
-        primaryColor: "#1a365d",
-        secondaryColor: "#e2e8f0",
-        fontFamily: "Inter",
-        fontSize: 12,
-        headerStyle: "centered",
-        photoPosition: "top-right",
-        showPhoto: true,
-      },
-      exportConfig: {
-        format: "pdf",
-        pdfMode: "bundle",
-        includeAttachments: true,
-      },
-      trackerEntries: [],
-      lastSaved: null,
-      isValid: false,
-      ...overrides,
+export function buildStorageState(overrides?: Partial<ApplicationState>) {
+  const state: ApplicationState = {
+    currentStep: 1,
+    totalSteps: 9,
+    applicationName: "",
+    personalData: testPersonalData,
+    workExperience: [testWorkExperience],
+    education: [testEducation],
+    skills: [
+      { id: "s1", name: "React", level: 5, category: "digital" },
+      { id: "s2", name: "TypeScript", level: 4, category: "digital" },
+    ],
+    languages: [
+      { id: "l1", name: "Deutsch", level: "Muttersprache" },
+      { id: "l2", name: "Englisch", level: "C1" },
+    ],
+    certificates: [],
+    projects: [],
+    jobPosting: testJobPosting,
+    coverLetter: null,
+    coverLetterMeta: null,
+    attachments: [],
+    documentSelection: {
+      includeCoverLetter: true,
+      includeCV: true,
+      includeCoverPage: false,
     },
+    layoutConfig: {
+      templateId: "classic",
+      primaryColor: "#1a365d",
+      secondaryColor: "#e2e8f0",
+      fontFamily: "Inter",
+      fontSize: 12,
+      headerStyle: "centered",
+      photoPosition: "top-right",
+      showPhoto: true,
+    },
+    exportConfig: {
+      format: "pdf",
+      pdfMode: "bundle",
+      includeAttachments: true,
+    },
+    trackerEntries: [],
+    lastSaved: null,
+    isValid: false,
+    ...overrides,
+  };
+
+  return JSON.stringify({
+    state,
     version: 2,
   });
 }

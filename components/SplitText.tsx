@@ -1,4 +1,6 @@
-import React, { useRef, useEffect, useState } from 'react';
+"use client";
+
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText as GSAPSplitText } from 'gsap/SplitText';
@@ -37,7 +39,10 @@ const SplitText: React.FC<SplitTextProps> = ({
   textAlign = 'center',
   onLetterAnimationComplete
 }) => {
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLElement | null>(null);
+  const setElement = useCallback((element: HTMLElement | null) => {
+    ref.current = element;
+  }, []);
   const animationCompletedRef = useRef(false);
   const onCompleteRef = useRef(onLetterAnimationComplete);
   const [fontsLoaded, setFontsLoaded] = useState<boolean>(false);
@@ -48,13 +53,13 @@ const SplitText: React.FC<SplitTextProps> = ({
   }, [onLetterAnimationComplete]);
 
   useEffect(() => {
-    if (document.fonts.status === 'loaded') {
-      setFontsLoaded(true);
-    } else {
-      document.fonts.ready.then(() => {
-        setFontsLoaded(true);
-      });
-    }
+    let active = true;
+    document.fonts.ready.then(() => {
+      if (active) setFontsLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useGSAP(
@@ -69,7 +74,9 @@ const SplitText: React.FC<SplitTextProps> = ({
       if (el._rbsplitInstance) {
         try {
           el._rbsplitInstance.revert();
-        } catch (_) {}
+        } catch {
+          // A previous GSAP context may already have reverted the split.
+        }
         el._rbsplitInstance = undefined;
       }
 
@@ -134,7 +141,9 @@ const SplitText: React.FC<SplitTextProps> = ({
         });
         try {
           splitInstance.revert();
-        } catch (_) {}
+        } catch {
+          // React and GSAP may both clean up a previously reverted split.
+        }
         el._rbsplitInstance = undefined;
       };
     },
@@ -155,27 +164,19 @@ const SplitText: React.FC<SplitTextProps> = ({
     }
   );
 
-  const renderTag = () => {
-    const style: React.CSSProperties = {
-      textAlign,
-      wordWrap: 'break-word',
-      willChange: 'transform, opacity'
-    };
-    const classes = `split-parent overflow-hidden inline-block whitespace-normal ${className}`;
-    const Tag = (tag || 'p') as React.ElementType;
-
-    return React.createElement(
-      Tag as React.ElementType,
-      {
-        ref: ref as React.Ref<HTMLElement>,
-        style,
-        className: classes
-      },
-      text
-    );
+  const style: React.CSSProperties = {
+    textAlign,
+    wordWrap: 'break-word',
+    willChange: 'transform, opacity'
   };
+  const classes = `split-parent overflow-hidden inline-block whitespace-normal ${className}`;
+  const Tag = tag;
 
-  return renderTag();
+  return (
+    <Tag ref={setElement} style={style} className={classes}>
+      {text}
+    </Tag>
+  );
 };
 
 export default SplitText;

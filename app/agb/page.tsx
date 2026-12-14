@@ -31,7 +31,7 @@ export default function AgbPage() {
             <CardContent className="p-6 space-y-4">
               <h2 className="text-lg font-semibold">§ 1 Geltungsbereich</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                1.1 Diese Allgemeinen Geschäftsbedingungen (nachfolgend „AGB") gelten für alle von
+                1.1 Diese Allgemeinen Geschäftsbedingungen (nachfolgend „AGB“) gelten für alle von
                 Meyer Media erbrachten Leistungen.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed">

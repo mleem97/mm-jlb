@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ChevronLeft,
@@ -395,7 +395,7 @@ export default function Step2WorkExperience() {
       setGapExplanations((prev) => ({ ...prev, [gapKey]: { type, text } }));
       toast.success(tc("success"));
     },
-    []
+    [tc]
   );
 
   // ─── DnD handler ──────────────────────────────────────
@@ -411,7 +411,7 @@ export default function Step2WorkExperience() {
         }
       }
     },
-    [workExperience, reorderWorkExperience]
+    [workExperience, reorderWorkExperience, tc]
   );
 
   // ─── Delete handler ───────────────────────────────────
@@ -421,7 +421,7 @@ export default function Step2WorkExperience() {
       setDeleteId(null);
       toast.success(tc("success"));
     },
-    [removeWorkExperience]
+    [removeWorkExperience, tc]
   );
 
   // ─── Save handler (called from form) ──────────────────
@@ -467,7 +467,7 @@ export default function Step2WorkExperience() {
       }
       setEditingId(null);
     },
-    [addWorkExperience, updateWorkExperience]
+    [addWorkExperience, updateWorkExperience, tc]
   );
 
   // ─── Find the position being edited ───────────────────
@@ -732,7 +732,7 @@ function WorkExperienceForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors },
   } = useForm<WorkExperienceFormData>({
@@ -741,9 +741,9 @@ function WorkExperienceForm({
     mode: "onChange",
   });
 
-  const isCurrentJob = watch("isCurrentJob");
-  const startDateValue = watch("startDate");
-  const endDateValue = watch("endDate");
+  const isCurrentJob = useWatch({ control, name: "isCurrentJob" });
+  const startDateValue = useWatch({ control, name: "startDate" });
+  const endDateValue = useWatch({ control, name: "endDate" });
 
   // Parse start/end into month + year for the selects
   const startMonth = startDateValue?.slice(5, 7) ?? "";

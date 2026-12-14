@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Key, Settings, Shield, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -14,53 +14,7 @@ import {
   PROVIDER_LABELS,
   type AIProvider,
 } from "@/lib/ai/providers";
-
-const AI_STORAGE_PREFIX = "jlb:ai";
-
-export interface AIConfig {
-  provider: AIProvider;
-  model: string;
-  apiKey: string;
-  baseURL: string;
-}
-
-function loadAIConfig(): AIConfig {
-  if (typeof window === "undefined") {
-    return { provider: "openai", model: "gpt-4o-mini", apiKey: "", baseURL: "" };
-  }
-  return {
-    provider: (localStorage.getItem(`${AI_STORAGE_PREFIX}:provider`) as AIProvider) ?? "openai",
-    model: localStorage.getItem(`${AI_STORAGE_PREFIX}:model`) ?? "gpt-4o-mini",
-    apiKey: localStorage.getItem(`${AI_STORAGE_PREFIX}:apiKey`) ?? "",
-    baseURL: localStorage.getItem(`${AI_STORAGE_PREFIX}:baseURL`) ?? "",
-  };
-}
-
-function saveAIConfig(config: AIConfig) {
-  localStorage.setItem(`${AI_STORAGE_PREFIX}:provider`, config.provider);
-  localStorage.setItem(`${AI_STORAGE_PREFIX}:model`, config.model);
-  localStorage.setItem(`${AI_STORAGE_PREFIX}:apiKey`, config.apiKey);
-  localStorage.setItem(`${AI_STORAGE_PREFIX}:baseURL`, config.baseURL);
-}
-
-export function useAIConfig() {
-  const [config, setConfig] = useState<AIConfig>({ provider: "openai", model: "gpt-4o-mini", apiKey: "", baseURL: "" });
-
-  // Read from localStorage after mount (avoids SSR mismatch)
-  useEffect(() => {
-    setConfig(loadAIConfig());
-  }, []);
-
-  const updateConfig = useCallback((updates: Partial<AIConfig>) => {
-    setConfig((prev) => {
-      const next = { ...prev, ...updates };
-      saveAIConfig(next);
-      return next;
-    });
-  }, []);
-
-  return { config, updateConfig };
-}
+import { useAIConfig } from "@/lib/ai/config";
 
 interface AISettingsProps {
   open: boolean;
@@ -71,14 +25,6 @@ export function AISettings({ open, onClose }: AISettingsProps) {
   const t = useTranslations("ai");
   const { config, updateConfig } = useAIConfig();
   const [testLoading, setTestLoading] = useState(false);
-
-  // Sync model when provider changes
-  useEffect(() => {
-    const models = PROVIDER_MODELS[config.provider];
-    if (models.length > 0 && !models.some((m) => m.value === config.model)) {
-      updateConfig({ model: models[0].value });
-    }
-  }, [config.provider, config.model, updateConfig]);
 
   const handleTestKey = useCallback(async () => {
     if (!config.apiKey && config.provider !== "ollama") {
@@ -92,6 +38,7 @@ export function AISettings({ open, onClose }: AISettingsProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          mode: "test",
           provider: config.provider,
           apiKey: config.apiKey,
           model: config.model,
@@ -101,10 +48,10 @@ export function AISettings({ open, onClose }: AISettingsProps) {
         }),
       });
 
-      if (response.ok) {
+      const data: { success?: boolean; error?: string } = await response.json();
+      if (response.ok && data.success === true) {
         toast.success(t("keyWorks"));
       } else {
-        const data = await response.json();
         toast.error(data.error ?? t("keyInvalid"));
       }
     } catch {
@@ -112,7 +59,7 @@ export function AISettings({ open, onClose }: AISettingsProps) {
     } finally {
       setTestLoading(false);
     }
-  }, [config]);
+  }, [config, t]);
 
   if (!open) return null;
 
@@ -176,7 +123,7 @@ export function AISettings({ open, onClose }: AISettingsProps) {
                 onChange={(e) => updateConfig({ baseURL: e.target.value })}
               />
               <p className="text-xs text-muted-foreground">
-                Stellen Sie sicher, dass Ollama auf Ihrem Rechner läuft.
+                Die Adresse muss vom Server erreichbar sein, auf dem diese Anwendung läuft.
               </p>
             </div>
           )}

@@ -574,12 +574,13 @@
     "enterRecipient": "Bitte eine Empfänger-Adresse eingeben",
     "enterSubject": "Bitte einen Betreff eingeben",
     "pdfError": "PDF konnte nicht erstellt werden",
+    "attachmentTooLarge": "Die PDF-Datei ist zu groß für den E-Mail-Versand (maximal 10 MiB). Bitte verkleinere Fotos oder Anlagen.",
     "sendError": "E-Mail-Versand fehlgeschlagen",
     "sendFailed": "Versand fehlgeschlagen",
     "preset": "Voreinstellung",
     "template": "Vorlage",
     "templateApplied": "Vorlage \"{name}\" angewendet",
-    "attachPdf": "Die Bewerbung wird automatisch als PDF-Anhang beigefügt.",
+    "attachPdf": "Die Bewerbung wird automatisch als PDF-Anhang beigefügt (maximal 10 MiB).",
     "smtpPrivacy": "SMTP-Daten werden nur in deinem Browser gespeichert und nie auf dem Server."
   },
   "pwa": {
@@ -608,6 +609,8 @@
     "cancel": "Abbrechen",
     "deleteFinal": "Endgültig löschen",
     "deleted": "Alle Daten wurden gelöscht.",
+    "deleting": "Daten werden gelöscht…",
+    "deleteFailed": "Nicht alle Daten konnten gelöscht werden. Bitte versuche es erneut oder lösche die Websitedaten in den Browser-Einstellungen.",
     "export": "Daten exportieren",
     "import": "Daten importieren"
   },

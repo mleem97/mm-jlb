@@ -7,7 +7,9 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useSyncExternalStore,
 } from "react";
+import defaultMessages from "@/messages/de.json";
 import type { Locale } from "./config";
 import { defaultLocale } from "./config";
 
@@ -21,18 +23,66 @@ interface LocaleContextType {
 }
 
 const LocaleContext = createContext<LocaleContextType | null>(null);
+const LOCALE_STORAGE_KEY = "jlb:locale";
+const LOCALE_CHANGE_EVENT = "jlb:locale:change";
+let memoryLocale: Locale = defaultLocale;
+let storageWriteFailed = false;
 
-// Dynamic import of message files
+function getLocaleSnapshot(): Locale {
+  if (typeof window === "undefined") return defaultLocale;
+  if (storageWriteFailed) return memoryLocale;
+  try {
+    const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return stored === "de" || stored === "en" || stored === "fr"
+      ? stored
+      : defaultLocale;
+  } catch {
+    return memoryLocale;
+  }
+}
+
+function getServerLocaleSnapshot(): Locale {
+  return defaultLocale;
+}
+
+function subscribeToLocale(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === LOCALE_STORAGE_KEY || event.key === null) {
+      storageWriteFailed = false;
+      onChange();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(LOCALE_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(LOCALE_CHANGE_EVENT, onChange);
+  };
+}
+
+function setLocale(newLocale: Locale) {
+  memoryLocale = newLocale;
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+    storageWriteFailed = false;
+  } catch {
+    // Language changes still work when browser storage is unavailable.
+    storageWriteFailed = true;
+  }
+  window.dispatchEvent(new Event(LOCALE_CHANGE_EVENT));
+}
+
+// Other languages load on demand; German is also available during SSR.
 async function loadMessages(locale: Locale): Promise<Messages> {
   switch (locale) {
     case "de":
-      return (await import("@/messages/de.json")).default;
+      return defaultMessages;
     case "en":
       return (await import("@/messages/en.json")).default;
     case "fr":
       return (await import("@/messages/fr.json")).default;
     default:
-      return (await import("@/messages/de.json")).default;
+      return defaultMessages;
   }
 }
 
@@ -65,37 +115,43 @@ function interpolate(
 }
 
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(defaultLocale);
-  const [messages, setMessages] = useState<Messages>({});
-  const [isLoading, setIsLoading] = useState(true);
+  const locale = useSyncExternalStore(
+    subscribeToLocale,
+    getLocaleSnapshot,
+    getServerLocaleSnapshot,
+  );
+  const [loadedMessages, setLoadedMessages] = useState<{
+    locale: Locale;
+    messages: Messages;
+  } | null>(null);
+  const isLoading = locale !== defaultLocale && loadedMessages?.locale !== locale;
+  const messages = locale === defaultLocale || isLoading
+    ? defaultMessages
+    : loadedMessages?.messages ?? defaultMessages;
 
-  // Read locale from localStorage on mount
   useEffect(() => {
-    const stored = localStorage.getItem("jlb:locale");
-    if (stored && (stored === "de" || stored === "en" || stored === "fr")) {
-      setLocaleState(stored as Locale);
-    }
-  }, []);
-
-  // Load messages when locale changes
-  useEffect(() => {
-    setIsLoading(true);
-    loadMessages(locale).then((msgs) => {
-      setMessages(msgs);
-      setIsLoading(false);
-    });
+    document.documentElement.lang = locale;
   }, [locale]);
 
-  // Update localStorage and html lang attribute when locale changes
-  const setLocale = useCallback((newLocale: Locale) => {
-    setLocaleState(newLocale);
-    localStorage.setItem("jlb:locale", newLocale);
-    document.documentElement.lang = newLocale;
-  }, []);
+  useEffect(() => {
+    if (locale === defaultLocale) return;
+    let active = true;
+    loadMessages(locale)
+      .then((messages) => {
+        if (active) setLoadedMessages({ locale, messages });
+      })
+      .catch(() => {
+        // Keep the application readable if a translation chunk fails to load.
+        if (active) setLoadedMessages({ locale, messages: defaultMessages });
+      });
+    return () => {
+      active = false;
+    };
+  }, [locale]);
 
   const value = useMemo(
     () => ({ locale, setLocale, messages, isLoading }),
-    [locale, setLocale, messages, isLoading],
+    [locale, messages, isLoading],
   );
 
   return (
