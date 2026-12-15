@@ -299,7 +299,7 @@
     "tipNoClichesTitle": "Vermeiden Sie Floskeln",
     "tipNoClichesDesc": "Seien Sie konkret statt allgemein. Statt \"Ich bin teamfähig\" lieber ein konkretes Beispiel nennen.",
     "tipSalaryRangeTitle": "Gehaltsvorstellung als Spanne",
-    "tipSalaryRange": "Gehaltsvorstellungen als Spanne angeben wirkt verhandlungsbereit, z.\u00a0B. \"55.000\u00a0–\u00a065.000\u00a0€\".",
+    "tipSalaryRange": "Gehaltsvorstellungen als Spanne angeben wirkt verhandlungsbereit, z. B. \"55.000 – 65.000 €\".",
     "tipMandatoryTitle": "Pflichtangaben seit 2026",
     "tipMandatory": "Viele Arbeitgeber erwarten diese Angaben. Sie beschleunigen den Bewerbungsprozess.",
     "noticePeriodImmediate": "sofort",
@@ -396,7 +396,9 @@
     "imagePreview": "Bildvorschau",
     "tip1": "Arbeitszeugnisse in umgekehrt chronologischer Reihenfolge sortieren",
     "tip2": "PDF-Dateien bevorzugen — sie werden von ATS-Systemen am besten verarbeitet",
-    "tip3": "Gesamtgröße unter 10 MB halten für E-Mail-Bewerbungen"
+    "tip3": "Gesamtgröße unter 10 MB halten für E-Mail-Bewerbungen",
+    "deleteFailed": "Der Anhang konnte nicht gelöscht werden. Bitte versuche es erneut.",
+    "categoryUpdateFailed": "Der Anhang konnte nicht aktualisiert werden. Bitte versuche es erneut."
   },
   "step9": {
     "title": "Export & Versand",
@@ -523,7 +525,8 @@
     "crop": "Zuschneiden",
     "processing": "Wird zugeschnitten...",
     "cancel": "Abbrechen",
-    "reset": "Zurücksetzen"
+    "reset": "Zurücksetzen",
+    "failed": "Das Foto konnte nicht zugeschnitten werden. Bitte versuche es erneut."
   },
   "ai": {
     "settings": "KI-Einstellungen",
@@ -590,7 +593,8 @@
     "later": "Später",
     "dismiss": "Nicht jetzt",
     "offlineTitle": "Du bist offline",
-    "offlineDescription": "Einige Funktionen sind möglicherweise eingeschränkt. Deine Daten sind sicher gespeichert."
+    "offlineDescription": "Einige Funktionen sind möglicherweise eingeschränkt. Deine Daten sind sicher gespeichert.",
+    "installFailed": "Die Installation konnte nicht gestartet werden. Du kannst die App über das Browsermenü installieren."
   },
   "privacy": {
     "title": "Datenschutzhinweis",
@@ -653,8 +657,21 @@
     "lastSaved": "Zuletzt gespeichert",
     "continue": "Weiterarbeiten",
     "newStart": "Neu beginnen (Daten löschen)",
-    "hint": "Bei \u201eNeu beginnen\u201c werden alle vorhandenen Daten unwiderruflich gelöscht.",
+    "hint": "Bei „Neu beginnen“ werden alle vorhandenen Daten unwiderruflich gelöscht.",
     "unknownUser": "Unbekannt",
     "unknownDate": "Unbekannt"
+  },
+  "serverAccess": {
+    "title": "Serverfunktionen",
+    "checking": "Berechtigung wird geprüft…",
+    "unavailable": "Der Betreiber hat KI und E-Mail auf diesem Server noch nicht freigeschaltet. Der lokale Editor und Export bleiben verfügbar.",
+    "locked": "Entsperre KI-Anfragen und E-Mail-Versand mit dem Zugangsschlüssel dieser Instanz.",
+    "keyLabel": "Zugangsschlüssel dieser Instanz",
+    "unlock": "Entsperren",
+    "unlocking": "Wird entsperrt…",
+    "unlocked": "Serverfunktionen sind entsperrt.",
+    "lock": "Wieder sperren",
+    "failed": "Die Serverberechtigung konnte nicht geprüft werden. Bitte versuche es erneut.",
+    "retry": "Erneut prüfen"
   }
 }

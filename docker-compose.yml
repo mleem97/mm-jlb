@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        JLB_PUBLIC_ORIGIN: "${JLB_PUBLIC_ORIGIN:-http://localhost:3000}"
     restart: unless-stopped
     ports:
       - "${APP_PORT:-3000}:3000"
@@ -11,6 +13,8 @@ services:
       NEXT_TELEMETRY_DISABLED: "1"
       HOSTNAME: "0.0.0.0"
       PORT: "3000"
+      JLB_PUBLIC_ORIGIN: "${JLB_PUBLIC_ORIGIN:-}"
+      JLB_SERVER_ACCESS_KEY: "${JLB_SERVER_ACCESS_KEY:-}"
     healthcheck:
       test:
         - CMD

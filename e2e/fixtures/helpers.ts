@@ -43,5 +43,5 @@ export async function fillPersonalDataForm(page: Page) {
   await page.getByLabel(/^Straße\b/).fill(testPersonalData.address.street);
   await page.getByLabel(/^PLZ\b/).fill(testPersonalData.address.zip);
   await page.getByLabel(/^Stadt\b/).fill(testPersonalData.address.city);
-  await page.getByLabel(/^Land\b/).fill(testPersonalData.address.country);
+  await page.getByLabel(/^Land\b/).selectOption(testPersonalData.address.country);
 }

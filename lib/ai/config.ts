@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { PROVIDER_MODELS, type AIProvider } from "@/lib/ai/providers";
+import { getProviderModels, isAIProvider, type AIProvider } from "@/lib/ai/providerCatalog";
 
 const STORAGE_PREFIX = "jlb:ai";
 const CHANGE_EVENT = "jlb:ai:change";
@@ -25,10 +25,10 @@ let snapshot = defaultConfig;
 let storageWriteFailed = false;
 
 function normalizeConfig(config: AIConfig): AIConfig {
-  const provider = Object.hasOwn(PROVIDER_MODELS, config.provider)
+  const provider = isAIProvider(config.provider)
     ? config.provider
     : defaultConfig.provider;
-  const models = PROVIDER_MODELS[provider];
+  const models = getProviderModels(provider);
   const model = models.some((entry) => entry.value === config.model)
     ? config.model
     : models[0].value;

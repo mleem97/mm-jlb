@@ -1,0 +1,62 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "scope": "full",
+  "blocking": "error",
+  "noScore": true,
+  "share": false,
+  "supplyChain": {
+    "enabled": false
+  },
+  "serverAuthFunctionNames": [
+    "auth"
+  ],
+  "ignore": {
+    "overrides": [
+      {
+        "files": [
+          "lib/export/pdf/**",
+          "lib/export/pdfExport.tsx",
+          "lib/export/fonts.ts"
+        ],
+        "rules": [
+          "react-doctor/prefer-dynamic-import"
+        ]
+      },
+      {
+        "files": [
+          "app/[(]builder[)]/phases/steps/layout/view/DocumentStepOverview.tsx",
+          "app/[(]builder[)]/phases/steps/complete/CompletionSummaryDetails.tsx",
+          "app/[(]builder[)]/phases/steps/export/ExportTrackerSection.tsx"
+        ],
+        "rules": [
+          "react-doctor/no-locale-format-in-render"
+        ]
+      },
+      {
+        "files": [
+          "app/[(]builder[)]/phases/steps/attachments/useAttachmentPreview.ts",
+          "lib/utils/imageCompression.ts"
+        ],
+        "rules": [
+          "react-doctor/no-create-object-url-without-revoke"
+        ]
+      },
+      {
+        "files": [
+          "lib/importers/zipImporter.ts"
+        ],
+        "rules": [
+          "react-doctor/async-await-in-loop"
+        ]
+      },
+      {
+        "files": [
+          "lib/export/pdf/CoverLetterSection.tsx"
+        ],
+        "rules": [
+          "react-doctor/no-array-index-as-key"
+        ]
+      }
+    ]
+  }
+}

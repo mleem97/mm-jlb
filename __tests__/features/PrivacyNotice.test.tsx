@@ -8,7 +8,7 @@ vi.mock("@/i18n/client", () => ({ useTranslations: () => (key: string) => key })
 
 import { PrivacyNotice } from "@/components/features/PrivacyNotice";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => { window.localStorage.clear(); });
 
 afterEach(() => {
   cleanup();
@@ -26,15 +26,16 @@ describe("privacy notice hydration and acceptance", () => {
     document.body.appendChild(container);
     const onRecoverableError = vi.fn();
     let root!: ReturnType<typeof hydrateRoot>;
-    await act(async () => {
+    await act(() => {
       root = hydrateRoot(container, element, { onRecoverableError });
+      return Promise.resolve();
     });
     expect(screen.getByRole("dialog", { name: "title" })).toBeInTheDocument();
     expect(onRecoverableError).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "accept" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(window.localStorage.getItem("jlb-privacy-accepted")).toBe("true");
-    act(() => root.unmount());
+    act(() => { root.unmount(); });
     container.remove();
     render(<PrivacyNotice />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

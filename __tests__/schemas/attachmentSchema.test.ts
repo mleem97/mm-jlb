@@ -48,13 +48,13 @@ describe("attachmentSchema", () => {
     });
 
     it("ALLOWED_MIME_TYPES contains all expected types", () => {
-      expect(ALLOWED_MIME_TYPES).toHaveProperty("application/pdf");
-      expect(ALLOWED_MIME_TYPES).toHaveProperty("image/jpeg");
-      expect(ALLOWED_MIME_TYPES).toHaveProperty("image/png");
-      expect(ALLOWED_MIME_TYPES).toHaveProperty("image/webp");
-      expect(ALLOWED_MIME_TYPES).toHaveProperty(
+      expect(ALLOWED_MIME_TYPES.has("application/pdf")).toBe(true);
+      expect(ALLOWED_MIME_TYPES.has("image/jpeg")).toBe(true);
+      expect(ALLOWED_MIME_TYPES.has("image/png")).toBe(true);
+      expect(ALLOWED_MIME_TYPES.has("image/webp")).toBe(true);
+      expect(ALLOWED_MIME_TYPES.has(
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      );
+      )).toBe(true);
     });
   });
 
@@ -100,6 +100,15 @@ describe("attachmentSchema", () => {
       expect(result.valid).toBe(false);
       expect(result.error).toContain("nicht erlaubt");
     });
+  });
+
+  it.each(["constructor", "__proto__", "toString"])("rejects inherited MIME key %s", (type) => {
+    expect(validateAttachmentFile(createMockFile("invalid", 1, type)).valid).toBe(false);
+    expect(getFileTypeCategory(type)).toBe("doc");
+  });
+
+  it("rejects empty files before they enter the backup catalogue", () => {
+    expect(validateAttachmentFile(createMockFile("empty.pdf", 0, "application/pdf"))).toEqual({ valid: false, error: "Die Datei ist leer. Bitte wähle eine Datei mit Inhalt." });
   });
 
   // ─── validateTotalSize ───────────────────────────────────

@@ -1,9 +1,9 @@
-import Dexie, { Table } from "dexie";
+import Dexie, { type Table } from "dexie";
+import type { ApplicationState } from "@/types/application";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export type ApplicationRecord = {
   id: string;
-  data: any; // Full application state snapshot
+  data: ApplicationState;
   updatedAt: Date;
 };
 
@@ -18,8 +18,8 @@ export type AttachmentRecord = {
 };
 
 class ApplicationDb extends Dexie {
-  applications!: Table<ApplicationRecord, string>;
-  attachments!: Table<AttachmentRecord, string>;
+  applications: Table<ApplicationRecord, string>;
+  attachments: Table<AttachmentRecord, string>;
 
   constructor() {
     super("jlb-applications");
@@ -32,6 +32,8 @@ class ApplicationDb extends Dexie {
       applications: "id,updatedAt",
       attachments: "id,fileName,category,addedAt",
     });
+    this.applications = this.table("applications");
+    this.attachments = this.table("attachments");
   }
 }
 

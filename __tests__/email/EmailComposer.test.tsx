@@ -9,9 +9,16 @@ const mocks = vi.hoisted(() => ({
     addTrackerEntry: vi.fn(),
   },
   testSmtpConnection: vi.fn(),
+  access: "authorized",
   translate: (key: string) => key,
 }));
 
+vi.mock("@/lib/security/clientAccess", () => ({
+  useServerAccess: () => mocks.access,
+  refreshServerAccess: vi.fn().mockResolvedValue(undefined),
+  lockServerAccess: vi.fn().mockResolvedValue(undefined),
+  unlockServerAccess: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("@/store/applicationStore", () => ({ useApplicationStore: () => mocks.state }));
 vi.mock("@/i18n/client", () => ({ useTranslations: () => mocks.translate }));
 vi.mock("@/app/actions/sendEmail", () => ({
@@ -31,6 +38,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.dispatchEvent(new StorageEvent("storage", { key: null }));
   mocks.state.personalData = { firstName: "Test", lastName: "Person" };
+  mocks.access = "authorized";
   mocks.state.jobPosting = { jobTitle: "Entwickler", companyName: "Testfirma" };
 });
 
@@ -40,6 +48,17 @@ afterEach(() => {
 });
 
 describe("email draft and SMTP settings", () => {
+  it("keeps local drafting usable while preventing locked server operations", () => {
+    mocks.access = "locked";
+    window.localStorage.setItem("jlb:smtp:config", JSON.stringify(savedSmtp));
+    render(<EmailComposer />);
+    fireEvent.change(screen.getByPlaceholderText("Sehr geehrte Damen und Herren..."), { target: { value: "Mein lokaler Entwurf" } });
+    expect(screen.getByPlaceholderText("Sehr geehrte Damen und Herren...")).toHaveValue("Mein lokaler Entwurf");
+    fireEvent.click(screen.getByRole("button", { name: "configureSmtp" }));
+    expect(screen.getByRole("button", { name: "testConnection" })).toBeDisabled();
+    expect(mocks.testSmtpConnection).not.toHaveBeenCalled();
+  });
+
   it("uses restored application data for the default template and preserves an edited draft", () => {
     const view = render(<EmailComposer />);
     expect(screen.getByPlaceholderText("Bewerbung als...")).toHaveValue("Bewerbung als Entwickler – Test Person");
@@ -63,7 +82,7 @@ describe("email draft and SMTP settings", () => {
     render(<EmailComposer />);
     fireEvent.click(screen.getByRole("button", { name: "configureSmtp" }));
     expect(screen.getByPlaceholderText("smtp.gmail.com")).toHaveValue(savedSmtp.host);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "testConnection" })));
+    await act(() => Promise.resolve(fireEvent.click(screen.getByRole("button", { name: "testConnection" }))));
     expect(mocks.testSmtpConnection).toHaveBeenCalledWith(savedSmtp);
     expect(screen.getByText("connected")).toBeInTheDocument();
   });
@@ -99,12 +118,16 @@ describe("email draft and SMTP settings", () => {
   it("does not mark changed settings as verified when an older connection test finishes", async () => {
     window.localStorage.setItem("jlb:smtp:config", JSON.stringify(savedSmtp));
     let finish!: (value: { success: boolean }) => void;
-    mocks.testSmtpConnection.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const pending = new Promise<{ success: boolean }>((resolve) => { finish = resolve; });
+    mocks.testSmtpConnection.mockReturnValue(pending);
     render(<EmailComposer />);
     fireEvent.click(screen.getByRole("button", { name: "configureSmtp" }));
     fireEvent.click(screen.getByRole("button", { name: "testConnection" }));
     fireEvent.change(screen.getByPlaceholderText("smtp.gmail.com"), { target: { value: "smtp.changed.example" } });
-    await act(async () => { finish({ success: true }); });
+    await act(async () => {
+      finish({ success: true });
+      await pending;
+    });
     expect(screen.queryByText("connected")).not.toBeInTheDocument();
   });
 
@@ -115,6 +138,6 @@ describe("email draft and SMTP settings", () => {
       throw new DOMException("Storage full", "QuotaExceededError");
     });
     fireEvent.change(screen.getAllByPlaceholderText("smtp.gmail.com")[0], { target: { value: "smtp.session.example" } });
-    await waitFor(() => expect(screen.getAllByPlaceholderText("smtp.gmail.com")[1]).toHaveValue("smtp.session.example"));
+    await waitFor(() => { expect(screen.getAllByPlaceholderText("smtp.gmail.com")[1]).toHaveValue("smtp.session.example"); });
   });
 });

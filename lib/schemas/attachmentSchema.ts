@@ -4,29 +4,21 @@ import type { Attachment, AttachmentFileType } from "@/types/attachment";
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MAX_TOTAL_SIZE = 50 * 1024 * 1024; // 50 MB
 
-export const ALLOWED_MIME_TYPES: Record<string, AttachmentFileType> = {
-  "application/pdf": "pdf",
-  "image/jpeg": "image",
-  "image/png": "image",
-  "image/webp": "image",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-    "doc",
-};
+export const ALLOWED_MIME_TYPES: ReadonlyMap<string, AttachmentFileType> = new Map([
+  ["application/pdf", "pdf"],
+  ["image/jpeg", "image"],
+  ["image/png", "image"],
+  ["image/webp", "image"],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "doc"],
+]);
 
-const MIME_TYPE_LABELS: Record<string, string> = {
-  "application/pdf": "PDF",
-  "image/jpeg": "JPEG",
-  "image/png": "PNG",
-  "image/webp": "WebP",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-    "DOCX",
-};
+const ALLOWED_LABELS = "PDF, JPEG, PNG, WebP, DOCX";
 
 // ─── Helpers ───────────────────────────────────────────────
 
 /** Determines the `AttachmentFileType` for a given MIME type. */
 export function getFileTypeCategory(mimeType: string): AttachmentFileType {
-  const mapped = ALLOWED_MIME_TYPES[mimeType];
+  const mapped = ALLOWED_MIME_TYPES.get(mimeType);
   if (mapped) return mapped;
   if (mimeType.startsWith("image/")) return "image";
   return "doc";
@@ -37,11 +29,13 @@ export function validateAttachmentFile(file: File): {
   valid: boolean;
   error?: string;
 } {
-  if (!ALLOWED_MIME_TYPES[file.type]) {
-    const allowed = Object.values(MIME_TYPE_LABELS).join(", ");
+  if (file.size === 0) {
+    return { valid: false, error: "Die Datei ist leer. Bitte wähle eine Datei mit Inhalt." };
+  }
+  if (!ALLOWED_MIME_TYPES.has(file.type)) {
     return {
       valid: false,
-      error: `Dateityp „${file.type || "unbekannt"}" ist nicht erlaubt. Erlaubt: ${allowed}`,
+      error: `Dateityp „${file.type || "unbekannt"}“ ist nicht erlaubt. Erlaubt: ${ALLOWED_LABELS}`,
     };
   }
 

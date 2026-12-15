@@ -1,169 +1,97 @@
 import JSZip from "jszip";
 import { applicationImportSchema } from "@/lib/schemas/importSchema";
 import type { ApplicationImportData } from "@/types/import";
+import { isSafeArchivePath } from "./archivePath";
 import { parseLinkedInExport } from "./linkedinParser";
 import { parseXingExport } from "./xingParser";
+import { ZIP_LIMITS, validateZipDirectory } from "./zipLimits";
+import { readZipEntry, readZipText, type ExtractionBudget } from "./zipStream";
 
 export interface ZipImportResult {
   data: ApplicationImportData;
-  attachmentFiles: Array<{
-    name: string;
-    blob: Blob;
-    type: string;
-  }>;
+  attachmentFiles: Array<{ name: string; originalPath?: string; blob: Blob; type: string }>;
   warnings: string[];
 }
 
-/**
- * Unpack a ZIP file and extract:
- * 1. A JSON file with application data
- * 2. Any attachment files (PDF, images, docs)
- *
- * Also supports LinkedIn/XING ZIP exports with CSV files.
- */
-export async function importFromZip(
-  file: File,
-  onProgress?: (progress: number) => void,
-): Promise<ZipImportResult> {
-  const warnings: string[] = [];
-
-  onProgress?.(10);
-  const zip = await JSZip.loadAsync(file);
-  onProgress?.(30);
-
-  const fileNames = Object.keys(zip.files).filter(
-    (name) => !name.startsWith("__MACOSX") && !zip.files[name].dir,
-  );
-
-  // Try to find a JSON file first (JLB export)
-  const jsonFileName = fileNames.find((name) =>
-    name.toLowerCase().endsWith(".json"),
-  );
-
-  if (jsonFileName) {
-    return importJlbZip(zip, jsonFileName, fileNames, onProgress, warnings);
+function archiveEntries(zip: JSZip): JSZip.JSZipObject[] {
+  const entries = zip.filter(() => true);
+  if (entries.length > ZIP_LIMITS.entries) throw new Error("Das ZIP-Archiv enthält mehr als 200 Einträge.");
+  for (const entry of entries) {
+    const path = entry.unsafeOriginalName ?? entry.name;
+    if (!isSafeArchivePath(entry.dir ? path.replace(/\/$/, "") : path)) throw new Error("Das ZIP-Archiv enthält einen unsicheren Dateipfad.");
   }
-
-  // Check for LinkedIn CSV structure
-  const csvFiles = fileNames.filter((name) =>
-    name.toLowerCase().endsWith(".csv"),
-  );
-
-  if (csvFiles.length > 0) {
-    return importCsvZip(zip, csvFiles, onProgress, warnings);
-  }
-
-  throw new Error(
-    "Keine JSON- oder CSV-Dateien im ZIP-Archiv gefunden. Bitte ein gültiges Export-Archiv verwenden.",
-  );
+  return entries.filter((entry) => !entry.dir && !entry.name.startsWith("__MACOSX/"));
 }
 
-async function importJlbZip(
-  zip: JSZip,
-  jsonFileName: string,
-  fileNames: string[],
-  onProgress?: (progress: number) => void,
-  warnings: string[] = [],
-): Promise<ZipImportResult> {
-  const jsonContent = await zip.files[jsonFileName].async("string");
-  onProgress?.(50);
+/** Import bounded JLB, LinkedIn or XING archives without filesystem extraction. */
+export async function importFromZip(file: File, onProgress?: (progress: number) => void): Promise<ZipImportResult> {
+  if (file.size > ZIP_LIMITS.archiveBytes) throw new Error("Das ZIP-Archiv darf höchstens 53 MiB groß sein.");
+  onProgress?.(10);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  validateZipDirectory(bytes);
+  const zip = await JSZip.loadAsync(bytes);
+  const entries = archiveEntries(zip);
+  const budget: ExtractionBudget = { bytes: 0 };
+  onProgress?.(30);
+  const jsonEntries = entries.filter((entry) => entry.name.toLowerCase().endsWith(".json"));
+  const json = jsonEntries.find((entry) => entry.name.split("/").pop()?.toLowerCase() === "bewerbung.json") ?? jsonEntries[0];
+  if (json) return importJlbZip(json, entries, budget, onProgress);
+  const csvEntries = entries.filter((entry) => entry.name.toLowerCase().endsWith(".csv"));
+  if (csvEntries.length) return importCsvZip(csvEntries, budget, onProgress);
+  throw new Error("Keine JSON- oder CSV-Dateien im ZIP-Archiv gefunden. Bitte ein gültiges Export-Archiv verwenden.");
+}
 
+async function importJlbZip(json: JSZip.JSZipObject, entries: JSZip.JSZipObject[], budget: ExtractionBudget, onProgress?: (progress: number) => void): Promise<ZipImportResult> {
+  const content = await readZipText(json, budget);
   let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonContent);
-  } catch {
-    throw new Error(
-      `Die Datei ${jsonFileName} enthält kein gültiges JSON.`,
-    );
-  }
-
+  try { parsed = JSON.parse(content); }
+  catch { throw new Error(`Die Datei ${json.name} enthält kein gültiges JSON.`); }
   const result = applicationImportSchema.safeParse(parsed);
   if (!result.success) {
-    const firstError = result.error.issues[0];
-    throw new Error(
-      firstError
-        ? `Validierung: ${firstError.path.join(".")}: ${firstError.message}`
-        : "Die JSON-Datei entspricht nicht dem erwarteten Format.",
-    );
+    const first = result.error.issues[0];
+    throw new Error(first ? `Validierung: ${first.path.join(".")}: ${first.message}` : "Die JSON-Datei entspricht nicht dem erwarteten Format.");
   }
   onProgress?.(70);
-
-  // Extract attachment files
   const attachmentFiles: ZipImportResult["attachmentFiles"] = [];
-  const attachmentNames = fileNames.filter((name) => {
-    const lower = name.toLowerCase();
-    return (
-      !lower.endsWith(".json") &&
-      (lower.endsWith(".pdf") ||
-        lower.endsWith(".jpg") ||
-        lower.endsWith(".jpeg") ||
-        lower.endsWith(".png") ||
-        lower.endsWith(".docx"))
-    );
-  });
-
-  for (const name of attachmentNames) {
-    const blob = await zip.files[name].async("blob");
-    const ext = name.split(".").pop()?.toLowerCase() || "";
-    attachmentFiles.push({
-      name: name.split("/").pop() || name,
-      blob,
-      type: ext === "pdf" ? "pdf" : ext === "docx" ? "doc" : "image",
-    });
+  let attachmentBytes = 0;
+  for (const entry of entries) {
+    const format = attachmentFormat(entry.name);
+    if (!format) continue;
+    const remaining = ZIP_LIMITS.attachmentsBytes - attachmentBytes;
+    const bytes = await readZipEntry(entry, Math.min(ZIP_LIMITS.attachmentBytes, remaining), budget);
+    if (!bytes.byteLength) throw new Error(`Der Anhang ${entry.name} ist leer.`);
+    attachmentBytes += bytes.byteLength;
+    attachmentFiles.push({ name: entry.name.split("/").pop() ?? entry.name, originalPath: entry.name, blob: new Blob([bytes], { type: format.mime }), type: format.type });
   }
   onProgress?.(90);
-
-  return { data: result.data, attachmentFiles, warnings };
+  return { data: result.data, attachmentFiles, warnings: [] };
 }
 
-async function importCsvZip(
-  zip: JSZip,
-  csvFiles: string[],
-  onProgress?: (progress: number) => void,
-  warnings: string[] = [],
-): Promise<ZipImportResult> {
-  // Read all CSV files
-  const csvContents: Record<string, string> = {};
-  for (const csvFile of csvFiles) {
-    const name = csvFile
-      .split("/")
-      .pop()
-      ?.replace(/\.csv$/i, "") || csvFile;
-    csvContents[name] = await zip.files[csvFile].async("string");
+function attachmentFormat(name: string): { mime: string; type: string } | null {
+  switch (name.split(".").pop()?.toLowerCase()) {
+    case "pdf": return { mime: "application/pdf", type: "pdf" };
+    case "docx": return { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", type: "doc" };
+    case "png": return { mime: "image/png", type: "image" };
+    case "webp": return { mime: "image/webp", type: "image" };
+    case "jpg": case "jpeg": return { mime: "image/jpeg", type: "image" };
+    default: return null;
+  }
+}
+
+async function importCsvZip(entries: JSZip.JSZipObject[], budget: ExtractionBudget, onProgress?: (progress: number) => void): Promise<ZipImportResult> {
+  const contents = new Map<string, string>();
+  for (const entry of entries) {
+    const name = (entry.name.split("/").pop() ?? entry.name).replace(/\.csv$/i, "");
+    if (contents.has(name)) throw new Error(`Mehrdeutige CSV-Datei im ZIP-Archiv: ${name}.`);
+    contents.set(name, await readZipText(entry, budget));
   }
   onProgress?.(60);
-
-  // Detect if it's LinkedIn or XING based on file names
-  const fileNamesLower = csvFiles.map((f) => f.toLowerCase());
-  const isLinkedIn = fileNamesLower.some(
-    (f) =>
-      f.includes("positions") ||
-      f.includes("profile") ||
-      f.includes("connections"),
-  );
-  const isXing = fileNamesLower.some(
-    (f) =>
-      f.includes("berufserfahrung") ||
-      f.includes("profil") ||
-      f.includes("xing"),
-  );
-
-  let result;
-  if (isLinkedIn) {
-    result = parseLinkedInExport(csvContents);
-    warnings.push(...result.warnings);
-  } else if (isXing) {
-    result = parseXingExport(csvContents);
-    warnings.push(...result.warnings);
-  } else {
-    // Try LinkedIn format as default
-    result = parseLinkedInExport(csvContents);
-    warnings.push(...result.warnings);
-    warnings.push(
-      "CSV-Format konnte nicht eindeutig als LinkedIn oder XING erkannt werden. LinkedIn-Format wurde versucht.",
-    );
-  }
+  const names = entries.map((entry) => entry.name.toLowerCase());
+  const linkedIn = names.some((name) => /positions|profile|connections/.test(name));
+  const xing = names.some((name) => /berufserfahrung|profil|xing/.test(name));
+  const csvContents = Object.fromEntries(contents);
+  const result = !linkedIn && xing ? parseXingExport(csvContents) : parseLinkedInExport(csvContents);
+  if (!linkedIn && !xing) result.warnings.push("CSV-Format konnte nicht eindeutig als LinkedIn oder XING erkannt werden. LinkedIn-Format wurde versucht.");
   onProgress?.(90);
-
-  return { data: result.data, attachmentFiles: [], warnings };
+  return { data: result.data, attachmentFiles: [], warnings: result.warnings };
 }

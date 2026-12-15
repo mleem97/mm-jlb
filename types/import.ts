@@ -7,6 +7,9 @@ import type { Project } from "./project";
 import type { JobPosting } from "./jobPosting";
 import type { CoverLetter, CoverLetterMeta } from "./coverLetter";
 import type { Attachment } from "./attachment";
+import type { DocumentSelection } from "./documentSelection";
+import type { LayoutConfig } from "./layoutConfig";
+import type { ExportConfig, TrackerEntry } from "./exportConfig";
 
 /**
  * The full application data structure used for JSON import/export.
@@ -16,6 +19,11 @@ import type { Attachment } from "./attachment";
 export interface ApplicationImportData {
   version: string;
   exportedAt?: string;
+  applicationName?: string;
+  currentStep?: number;
+  totalSteps?: number;
+  lastSaved?: string | null;
+  isValid?: boolean;
   personalData: PersonalData;
   workExperience?: WorkExperience[];
   education?: Education[];
@@ -23,8 +31,12 @@ export interface ApplicationImportData {
   languages?: Language[];
   certificates?: Certificate[];
   projects?: Project[];
-  jobPosting?: JobPosting;
-  coverLetter?: CoverLetter;
-  coverLetterMeta?: CoverLetterMeta;
-  attachments?: Omit<Attachment, "blob">[];
+  jobPosting?: JobPosting | null;
+  coverLetter?: CoverLetter | null;
+  coverLetterMeta?: CoverLetterMeta | null;
+  documentSelection?: DocumentSelection;
+  layoutConfig?: LayoutConfig;
+  exportConfig?: ExportConfig;
+  trackerEntries?: TrackerEntry[];
+  attachments?: (Omit<Attachment, "blob"> & { archivePath?: string })[];
 }

@@ -50,6 +50,10 @@ export function parseLinkedInExport(
   };
 }
 
+function firstCsvRow(csv: string): Readonly<Record<string, string | undefined>> {
+  return parseCSV(csv).at(0) ?? {};
+}
+
 function parseProfileData(
   csvContents: Record<string, string>,
   warnings: string[],
@@ -58,33 +62,13 @@ function parseProfileData(
   const emailCsv = csvContents["Email Addresses"] || csvContents["email addresses"] || csvContents["Email_Addresses"] || "";
   const phoneCsv = csvContents["PhoneNumbers"] || csvContents["phonenumbers"] || csvContents["Phone_Numbers"] || "";
 
-  let firstName = "";
-  let lastName = "";
-
-  if (profileCsv) {
-    const rows = parseCSV(profileCsv);
-    if (rows.length > 0) {
-      const row = rows[0];
-      firstName = row["First Name"] || row["first_name"] || row["Vorname"] || "";
-      lastName = row["Last Name"] || row["last_name"] || row["Nachname"] || "";
-    }
-  }
-
-  let email = "";
-  if (emailCsv) {
-    const rows = parseCSV(emailCsv);
-    if (rows.length > 0) {
-      email = rows[0]["Email Address"] || rows[0]["email"] || rows[0]["E-Mail"] || "";
-    }
-  }
-
-  let phone = "";
-  if (phoneCsv) {
-    const rows = parseCSV(phoneCsv);
-    if (rows.length > 0) {
-      phone = rows[0]["Number"] || rows[0]["phone"] || rows[0]["Telefon"] || "";
-    }
-  }
+  const profile = firstCsvRow(profileCsv);
+  const emailRow = firstCsvRow(emailCsv);
+  const phoneRow = firstCsvRow(phoneCsv);
+  const firstName = profile["First Name"] || profile["first_name"] || profile["Vorname"] || "";
+  const lastName = profile["Last Name"] || profile["last_name"] || profile["Nachname"] || "";
+  const email = emailRow["Email Address"] || emailRow["email"] || emailRow["E-Mail"] || "";
+  const phone = phoneRow["Number"] || phoneRow["phone"] || phoneRow["Telefon"] || "";
 
   if (!firstName && !lastName) {
     warnings.push("Profildaten (Name) konnten nicht aus dem LinkedIn-Export extrahiert werden.");

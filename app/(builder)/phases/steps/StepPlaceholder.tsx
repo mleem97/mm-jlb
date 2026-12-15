@@ -28,7 +28,7 @@ export default function StepPlaceholder({ step, title, description, prevHref, ne
           <span className="text-sm text-muted-foreground">{progress}%</span>
         </div>
         <div className="h-2 bg-muted rounded-full overflow-hidden">
-          <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
+          <div className="h-full bg-primary transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-300" style={{ width: `${progress}%` }} />
         </div>
       </div>
 

@@ -1,4 +1,7 @@
-import React, { forwardRef, useMemo, useRef, useLayoutEffect } from 'react';
+"use client";
+
+import React, { useMemo, useRef, useLayoutEffect } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Canvas, useFrame, useThree, RootState } from '@react-three/fiber';
 import { Color, Mesh, ShaderMaterial } from 'three';
 import { IUniform } from 'three';
@@ -24,7 +27,7 @@ interface SilkUniforms {
   uColor: UniformValue<Color>;
   uRotation: UniformValue<number>;
   uTime: UniformValue<number>;
-  [uniform: string]: IUniform;
+  [uniform: string]: IUniform<number | Color>;
 }
 
 const vertexShader = `
@@ -88,18 +91,19 @@ interface SilkPlaneProps {
   uniforms: SilkUniforms;
 }
 
-const SilkPlane = forwardRef<Mesh, SilkPlaneProps>(function SilkPlane({ uniforms }, ref) {
+function SilkPlane({ uniforms }: SilkPlaneProps) {
+  const ref = useRef<Mesh>(null);
   const { viewport } = useThree();
 
   useLayoutEffect(() => {
-    const mesh = ref as React.MutableRefObject<Mesh | null>;
+    const mesh = ref;
     if (mesh.current) {
       mesh.current.scale.set(viewport.width, viewport.height, 1);
     }
   }, [ref, viewport]);
 
   useFrame((_state: RootState, delta: number) => {
-    const mesh = ref as React.MutableRefObject<Mesh | null>;
+    const mesh = ref;
     if (mesh.current) {
       const material = mesh.current.material as ShaderMaterial & {
         uniforms: SilkUniforms;
@@ -114,8 +118,7 @@ const SilkPlane = forwardRef<Mesh, SilkPlaneProps>(function SilkPlane({ uniforms
       <shaderMaterial uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} />
     </mesh>
   );
-});
-SilkPlane.displayName = 'SilkPlane';
+}
 
 export interface SilkProps {
   speed?: number;
@@ -126,7 +129,7 @@ export interface SilkProps {
 }
 
 const Silk: React.FC<SilkProps> = ({ speed = 5, scale = 1, color = '#7B7481', noiseIntensity = 1.5, rotation = 0 }) => {
-  const meshRef = useRef<Mesh>(null);
+  const reducedMotion = useReducedMotion();
 
   const uniforms = useMemo<SilkUniforms>(
     () => ({
@@ -140,13 +143,15 @@ const Silk: React.FC<SilkProps> = ({ speed = 5, scale = 1, color = '#7B7481', no
     [speed, scale, noiseIntensity, color, rotation]
   );
 
+  if (reducedMotion) return <div aria-hidden="true" style={{ width: "100%", height: "100%", backgroundColor: color }} />;
+
   return (
     <Canvas
       dpr={[1, 2]}
       frameloop="always"
       fallback={<div style={{ width: "100%", height: "100%", backgroundColor: color }} />}
     >
-      <SilkPlane ref={meshRef} uniforms={uniforms} />
+      <SilkPlane uniforms={uniforms} />
     </Canvas>
   );
 };

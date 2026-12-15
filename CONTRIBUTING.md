@@ -28,7 +28,8 @@ Vielen Dank für dein Interesse, zum Job Letter Builder beizutragen! 🎉
 
    ```bash
    pnpm type-check    # TypeScript Fehler prüfen
-   pnpm lint          # ESLint prüfen
+   pnpm lint          # Typbewusstes ESLint prüfen
+   pnpm doctor        # Lokale React-Analyse ohne Score-/Socket-Dienst
    pnpm test:unit     # Unit-Tests ausführen
    pnpm build         # Build testen
    ```

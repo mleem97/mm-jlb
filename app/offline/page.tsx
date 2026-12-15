@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { WifiOff } from "lucide-react";
+
+export const metadata: Metadata = { title: "Offline verfügbar" };
 
 export default function OfflinePage() {
   return (

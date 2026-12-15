@@ -56,6 +56,10 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Review React source locally
+        if: matrix.node == '26'
+        run: pnpm doctor
+
       - name: Run unit tests
         run: pnpm test:unit
 

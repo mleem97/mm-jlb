@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { WorkExperience } from "@/types/workExperience";
 import type { Education } from "@/types/education";
 import type { Skill } from "@/types/skills";
@@ -22,6 +22,9 @@ vi.mock("zustand/middleware", async (importOriginal) => {
 
 // Import store AFTER mocks are set up
 const { useApplicationStore } = await import("@/store/applicationStore");
+const { applicationDb } = await import("@/lib/db/applicationDb");
+const { applicationImportSchema } = await import("@/lib/schemas/importSchema");
+const { exportAsJson } = await import("@/lib/export/jsonExport");
 
 const initialState = useApplicationStore.getState();
 
@@ -31,7 +34,15 @@ function resetStore() {
 
 describe("applicationStore", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(applicationDb.applications.put).mockReset().mockResolvedValue("current");
     resetStore();
+  });
+
+  afterEach(() => {
+    useApplicationStore.getState().resetApplication();
+    vi.clearAllTimers();
+    vi.useRealTimers();
   });
 
   // ─── Personal Data ────────────────────────────────────────
@@ -168,7 +179,72 @@ describe("applicationStore", () => {
     expect(state.workExperience).toHaveLength(1);
     expect(state.education).toHaveLength(1);
     expect(state.skills).toHaveLength(1);
-    expect(state.isValid).toBe(true);
+    expect(state.isValid).toBe(false);
+  });
+
+  it("round-trips an exported partial draft including settings, name and tracker", async () => {
+    const snapshot = {
+      ...initialState, applicationName: "Entwurf", currentStep: 4, isValid: false,
+      layoutConfig: { ...initialState.layoutConfig, primaryColor: "#123456" },
+      documentSelection: { includeCoverLetter: false, includeCV: true, includeCoverPage: true },
+      exportConfig: { format: "zip" as const, pdfMode: "single" as const, includeAttachments: false },
+      trackerEntries: [{ id: "t1", companyName: "Beispiel", jobTitle: "Dev", appliedAt: "2026-12-14", status: "entwurf" as const }],
+      lastSaved: new Date("2026-12-14T12:00:00Z"),
+    };
+    const exported: unknown = JSON.parse(exportAsJson(snapshot));
+    useApplicationStore.getState().importApplicationData(applicationImportSchema.parse(exported));
+    await vi.advanceTimersByTimeAsync(0);
+    const restored = useApplicationStore.getState();
+    expect(restored).toMatchObject({ applicationName: snapshot.applicationName, currentStep: 4, isValid: false, layoutConfig: snapshot.layoutConfig, documentSelection: snapshot.documentSelection, exportConfig: snapshot.exportConfig, trackerEntries: snapshot.trackerEntries, lastSaved: snapshot.lastSaved });
+  });
+
+  it("stores a complete cloneable snapshot without actions or attachment blobs", async () => {
+    useApplicationStore.getState().setApplicationName("Snapshot");
+    useApplicationStore.getState().addAttachment({ id: "a1", fileName: "file.pdf", fileSize: 3, fileType: "pdf", category: "zertifikat", addedAt: "2026-12-14", blob: new Blob(["PDF"]) });
+    await useApplicationStore.getState().saveToIndexedDB();
+    const record = vi.mocked(applicationDb.applications.put).mock.calls.at(-1)?.[0];
+    expect(record?.data).toMatchObject({ applicationName: "Snapshot", documentSelection: initialState.documentSelection, layoutConfig: initialState.layoutConfig, exportConfig: initialState.exportConfig, trackerEntries: [], totalSteps: 9 });
+    expect(record?.data).not.toHaveProperty("saveToIndexedDB");
+    expect(record?.data).not.toHaveProperty("saveError");
+    expect(record?.data.attachments[0]).not.toHaveProperty("blob");
+    expect(() => structuredClone(record)).not.toThrow();
+  });
+
+  it("debounces autosave, consumes database rejections and clears the error after recovery", async () => {
+    vi.mocked(applicationDb.applications.put).mockRejectedValueOnce(new Error("Quota exceeded"));
+    useApplicationStore.getState().setApplicationName("First");
+    await vi.advanceTimersByTimeAsync(1500);
+    useApplicationStore.getState().setApplicationName("Latest");
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(applicationDb.applications.put).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(applicationDb.applications.put).toHaveBeenCalledTimes(1);
+    expect(useApplicationStore.getState().saveError).toContain("nicht in der lokalen Datenbank gespeichert");
+    expect(useApplicationStore.getState().applicationName).toBe("Latest");
+    useApplicationStore.getState().setApplicationName("Recovered");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(useApplicationStore.getState().saveError).toBeNull();
+  });
+
+  it("consumes failed import persistence while retaining the imported draft and an error", async () => {
+    vi.mocked(applicationDb.applications.put).mockRejectedValueOnce(new Error("Database unavailable"));
+    useApplicationStore.getState().importApplicationData({ version: "1.0", personalData: { ...initialState.personalData, firstName: "Imported" } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useApplicationStore.getState().personalData.firstName).toBe("Imported");
+    expect(useApplicationStore.getState().saveError).toContain("nicht in der lokalen Datenbank gespeichert");
+  });
+
+  it("cancels a pending autosave on reset", async () => {
+    useApplicationStore.getState().setApplicationName("Discarded draft");
+    useApplicationStore.getState().resetApplication();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(applicationDb.applications.put).not.toHaveBeenCalled();
+  });
+
+  it.each([[-1, 0], [0, -1], [1, 0], [0, 1], [0.5, 0]])("ignores out-of-range reorder indices %s -> %s", (from, to) => {
+    useApplicationStore.getState().addWorkExperience(sampleWork);
+    useApplicationStore.getState().reorderWorkExperience(from, to);
+    expect(useApplicationStore.getState().workExperience).toEqual([sampleWork]);
   });
 
   // ─── Navigation ───────────────────────────────────────────

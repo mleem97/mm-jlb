@@ -2,7 +2,8 @@ import JSZip from "jszip";
 
 import type { ApplicationState } from "@/types/application";
 import { applicationDb, type AttachmentRecord } from "@/lib/db/applicationDb";
-import { exportAsJson } from "@/lib/export/jsonExport";
+import { createZipManifest } from "./zipManifest";
+export { attachmentArchivePath } from "./zipManifest";
 import { triggerDownload } from "@/lib/export/jsonExport";
 
 /**
@@ -14,17 +15,11 @@ export async function exportAsZip(
 ): Promise<Blob> {
   const zip = new JSZip();
 
-  // Add the full state as JSON
-  const json = exportAsJson(state);
-  zip.file("bewerbung.json", json);
-
-  // Add all attachment blobs under /Anlagen/
-  const anlagenFolder = zip.folder("Anlagen");
-  if (anlagenFolder) {
-    for (const record of attachmentRecords) {
-      anlagenFolder.file(record.fileName, record.blob);
-    }
+  const { entries, json } = createZipManifest(state, attachmentRecords);
+  for (const entry of entries) {
+    zip.file(entry.archivePath, entry.blob, { createFolders: false });
   }
+  zip.file("bewerbung.json", json);
 
   return zip.generateAsync({ type: "blob" });
 }

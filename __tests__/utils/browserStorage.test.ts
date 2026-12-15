@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearApplicationLocalStorage } from "@/lib/utils/browserStorage";
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => { window.localStorage.clear(); });
 
 describe("delete all application data", () => {
   it("also removes AI/SMTP credentials and import payloads without deleting unrelated origin data", () => {

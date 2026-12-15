@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step5CertificatesProjects from "@/app/(builder)/phases/steps/Step5CertificatesProjects";
+
+export const metadata: Metadata = { title: "Zertifikate" };
 
 export default function CertificatesProjectsPage() {
   return (

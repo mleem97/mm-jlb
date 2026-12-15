@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step9Export from "@/app/(builder)/phases/steps/Step9Export";
+
+export const metadata: Metadata = { title: "Bewerbung exportieren" };
 
 export default function Step9Page() {
   return (

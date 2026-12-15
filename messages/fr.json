@@ -396,7 +396,9 @@
     "imagePreview": "Aperçu de l'image",
     "tip1": "Trier les certificats de travail dans l'ordre chronologique inverse",
     "tip2": "Préférer les fichiers PDF — ils sont mieux traités par les systèmes ATS",
-    "tip3": "Maintenir la taille totale sous 10 Mo pour les candidatures par e-mail"
+    "tip3": "Maintenir la taille totale sous 10 Mo pour les candidatures par e-mail",
+    "deleteFailed": "La pièce jointe n’a pas pu être supprimée. Veuillez réessayer.",
+    "categoryUpdateFailed": "La pièce jointe n’a pas pu être modifiée. Veuillez réessayer."
   },
   "step9": {
     "title": "Export & envoi",
@@ -523,7 +525,8 @@
     "crop": "Recadrer",
     "processing": "Recadrage en cours...",
     "cancel": "Annuler",
-    "reset": "Réinitialiser"
+    "reset": "Réinitialiser",
+    "failed": "La photo n’a pas pu être recadrée. Veuillez réessayer."
   },
   "ai": {
     "settings": "Paramètres IA",
@@ -590,7 +593,8 @@
     "later": "Plus tard",
     "dismiss": "Pas maintenant",
     "offlineTitle": "Vous êtes hors ligne",
-    "offlineDescription": "Certaines fonctionnalités peuvent être limitées. Vos données sont en sécurité."
+    "offlineDescription": "Certaines fonctionnalités peuvent être limitées. Vos données sont en sécurité.",
+    "installFailed": "L’installation n’a pas pu démarrer. Vous pouvez installer l’application depuis le menu du navigateur."
   },
   "privacy": {
     "title": "Avis de confidentialité",
@@ -653,8 +657,21 @@
     "lastSaved": "Dernière sauvegarde",
     "continue": "Continuer",
     "newStart": "Recommencer (Supprimer les données)",
-    "hint": "En choisissant \u00ab Recommencer \u00bb, toutes les données existantes seront définitivement supprimées.",
+    "hint": "En choisissant « Recommencer », toutes les données existantes seront définitivement supprimées.",
     "unknownUser": "Inconnu",
     "unknownDate": "Inconnu"
+  },
+  "serverAccess": {
+    "title": "Fonctionnalités du serveur",
+    "checking": "Vérification de l’accès…",
+    "unavailable": "L’exploitant n’a pas encore activé l’IA et l’envoi d’e-mails sur ce serveur. L’éditeur local et l’exportation restent disponibles.",
+    "locked": "Déverrouillez les requêtes IA et l’envoi d’e-mails avec la clé d’accès de cette instance.",
+    "keyLabel": "Clé d’accès de cette instance",
+    "unlock": "Déverrouiller",
+    "unlocking": "Déverrouillage…",
+    "unlocked": "Les fonctionnalités du serveur sont déverrouillées.",
+    "lock": "Verrouiller à nouveau",
+    "failed": "L’accès au serveur n’a pas pu être vérifié. Veuillez réessayer.",
+    "retry": "Vérifier à nouveau"
   }
 }

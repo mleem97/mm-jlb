@@ -2,6 +2,14 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/ai/generate/route";
+import { createAccessSession, accessCookieName } from "@/lib/security/accessSession";
+
+const origin = "http://localhost";
+const accessKey = "test-access-key-".repeat(4);
+
+function authorizationHeaders() {
+  return { Origin: origin, Cookie: accessCookieName(origin) + "=" + createAccessSession(origin, accessKey) };
+}
 
 const fetchMock = vi.fn<typeof fetch>();
 const validRequest = {
@@ -16,7 +24,7 @@ const validRequest = {
 function request(data: unknown) {
   return new Request("http://localhost/api/ai/generate", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authorizationHeaders() },
     body: JSON.stringify(data),
   });
 }
@@ -43,14 +51,30 @@ function completionStreamResponse() {
 }
 
 beforeEach(() => {
+  vi.stubEnv("JLB_SERVER_ACCESS_KEY", accessKey);
+  vi.stubEnv("JLB_PUBLIC_ORIGIN", origin);
   fetchMock.mockReset();
   fetchMock.mockRejectedValue(new Error("Unexpected provider request"));
   vi.stubGlobal("fetch", fetchMock);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("AI request validation", () => {
+  it("rejects an unauthenticated request before contacting any provider", async () => {
+    const unauthenticated = request(validRequest);
+    unauthenticated.headers.delete("Cookie");
+    expect((await POST(unauthenticated)).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a foreign origin even with a session cookie", async () => {
+    const crossOrigin = request(validRequest);
+    crossOrigin.headers.set("Origin", "https://other.example.test");
+    expect((await POST(crossOrigin)).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["null", null],
     ["array", []],
@@ -69,7 +93,7 @@ describe("AI request validation", () => {
   it("returns 400 for malformed JSON instead of an internal server error", async () => {
     const response = await POST(new Request("http://localhost/api/ai/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authorizationHeaders() },
       body: "{",
     }));
     expect(response.status).toBe(400);

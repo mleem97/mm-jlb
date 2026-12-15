@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+
 
 import { FileText } from "lucide-react";
 import { useTranslations } from "@/i18n/client";
@@ -28,9 +30,9 @@ export default function SiteFooter() {
           <div className="space-y-3 text-sm">
             <div className="font-semibold text-foreground">{t("about")}</div>
             <div className="flex flex-col gap-2 text-muted-foreground">
-              <a href="/about" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("aboutUs")}</a>
-              <a href="/functions" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("functions")}</a>
-              <a href="/features" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("features")}</a>
+              <Link href="/about" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("aboutUs")}</Link>
+              <Link href="/functions" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("functions")}</Link>
+              <Link href="/features" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("features")}</Link>
             </div>
           </div>
 
@@ -38,9 +40,9 @@ export default function SiteFooter() {
           <div className="space-y-3 text-sm">
             <div className="font-semibold text-foreground">{t("resources")}</div>
             <div className="flex flex-col gap-2 text-muted-foreground">
-              <a href="/templates" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("templates")}</a>
-              <a href="/faq" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("faq")}</a>
-              <a href="/changelog" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("changelog")}</a>
+              <Link href="/templates" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("templates")}</Link>
+              <Link href="/faq" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("faq")}</Link>
+              <Link href="/changelog" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("changelog")}</Link>
             </div>
           </div>
 
@@ -48,10 +50,10 @@ export default function SiteFooter() {
           <div className="space-y-3 text-sm">
             <div className="font-semibold text-foreground">{t("legal")}</div>
             <div className="flex flex-col gap-2 text-muted-foreground">
-              <a href="/impressum" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("imprint")}</a>
-              <a href="/datenschutz" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("privacy")}</a>
-              <a href="/agb" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("terms")}</a>
-              <a href="/kontakt" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("contact")}</a>
+              <Link href="/impressum" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("imprint")}</Link>
+              <Link href="/datenschutz" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("privacy")}</Link>
+              <Link href="/agb" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("terms")}</Link>
+              <Link href="/kontakt" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">{t("contact")}</Link>
             </div>
           </div>
 

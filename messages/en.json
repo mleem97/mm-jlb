@@ -396,7 +396,9 @@
     "imagePreview": "Image preview",
     "tip1": "Sort employment references in reverse chronological order",
     "tip2": "Prefer PDF files — they are best processed by ATS systems",
-    "tip3": "Keep total size under 10 MB for email applications"
+    "tip3": "Keep total size under 10 MB for email applications",
+    "deleteFailed": "The attachment could not be deleted. Please try again.",
+    "categoryUpdateFailed": "The attachment could not be updated. Please try again."
   },
   "step9": {
     "title": "Export & send",
@@ -523,7 +525,8 @@
     "crop": "Crop",
     "processing": "Cropping...",
     "cancel": "Cancel",
-    "reset": "Reset"
+    "reset": "Reset",
+    "failed": "The photo could not be cropped. Please try again."
   },
   "ai": {
     "settings": "AI settings",
@@ -590,7 +593,8 @@
     "later": "Later",
     "dismiss": "Not now",
     "offlineTitle": "You are offline",
-    "offlineDescription": "Some features may be limited. Your data is safely stored."
+    "offlineDescription": "Some features may be limited. Your data is safely stored.",
+    "installFailed": "Installation could not start. You can install the app from your browser menu."
   },
   "privacy": {
     "title": "Privacy notice",
@@ -656,5 +660,18 @@
     "hint": "Choosing \"Start Fresh\" will permanently delete all existing data.",
     "unknownUser": "Unknown",
     "unknownDate": "Unknown"
+  },
+  "serverAccess": {
+    "title": "Server features",
+    "checking": "Checking access…",
+    "unavailable": "The operator has not enabled AI and email on this server yet. The local editor and export remain available.",
+    "locked": "Unlock AI requests and email sending with this instance’s access key.",
+    "keyLabel": "Access key for this instance",
+    "unlock": "Unlock",
+    "unlocking": "Unlocking…",
+    "unlocked": "Server features are unlocked.",
+    "lock": "Lock again",
+    "failed": "Server access could not be checked. Please try again.",
+    "retry": "Check again"
   }
 }

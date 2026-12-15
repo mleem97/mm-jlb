@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { Dialog } from "radix-ui";
 import { ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -58,23 +59,20 @@ export function PrivacyNotice() {
   if (!visible || dismissed) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="privacy-title"
-      className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-    >
-      <div className="mx-4 w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-xl">
+    <Dialog.Root open onOpenChange={(open) => { if (!open) setDismissed(true); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-100 bg-black/60 backdrop-blur-sm" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-100 w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-card p-6 shadow-xl">
         <div className="mb-4 flex items-center gap-3">
           <ShieldCheck className="h-6 w-6 text-primary" />
-          <h2 id="privacy-title" className="text-lg font-semibold">
+          <Dialog.Title className="text-lg font-semibold">
             {t("title")}
-          </h2>
+          </Dialog.Title>
         </div>
 
-        <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+        <Dialog.Description className="mb-4 text-sm leading-relaxed text-muted-foreground">
           {t("notice")}
-        </p>
+        </Dialog.Description>
 
         <div className="mb-6">
           <Badge variant="secondary" className="gap-1.5">
@@ -86,7 +84,8 @@ export function PrivacyNotice() {
         <Button onClick={accept} className="w-full">
           {t("accept")}
         </Button>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

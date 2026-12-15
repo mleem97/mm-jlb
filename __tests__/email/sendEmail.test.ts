@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_EMAIL_ATTACHMENT_BYTES } from "@/lib/email/limits";
 
 const mocks = vi.hoisted(() => ({
@@ -8,24 +8,51 @@ const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   sendMail: vi.fn(),
   close: vi.fn(),
+  requestHeaders: vi.fn(),
 }));
+
+vi.mock("next/headers", () => ({ headers: mocks.requestHeaders }));
 
 vi.mock("nodemailer", () => ({ default: { createTransport: mocks.createTransport } }));
 
 import { sendApplicationEmail, testSmtpConnection, type SmtpConfig } from "@/app/actions/sendEmail";
 
+import { createAccessSession, accessCookieName } from "@/lib/security/accessSession";
+
+const origin = "https://jlb.example.test";
+const accessKey = "test-access-key-".repeat(4);
+
 const smtp: SmtpConfig = { host: "smtp.internal", port: 587, user: "sender@example.com", pass: "private-password", secure: false };
 const email = { to: "recipient@example.com", subject: "Bewerbung", body: "Guten Tag!" };
+const messageId = "<20261214.1@jlb.example.test>";
 const attachment = { filename: "Bewerbung.pdf", content: Buffer.from("test-pdf-bytes").toString("base64"), contentType: "application/pdf" };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("JLB_SERVER_ACCESS_KEY", accessKey);
+  vi.stubEnv("JLB_PUBLIC_ORIGIN", origin);
+  mocks.requestHeaders.mockResolvedValue(new Headers({ Origin: origin, Cookie: accessCookieName(origin) + "=" + createAccessSession(origin, accessKey) }));
   mocks.createTransport.mockReturnValue({ verify: mocks.verify, sendMail: mocks.sendMail, close: mocks.close });
   mocks.verify.mockResolvedValue(true);
-  mocks.sendMail.mockResolvedValue({ messageId: "<mock-message@example.com>" });
+  mocks.sendMail.mockResolvedValue({ messageId });
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("SMTP actions", () => {
+  it("requires an authorized same-origin session before opening an SMTP connection", async () => {
+    mocks.requestHeaders.mockResolvedValue(new Headers({ Origin: origin }));
+    expect((await testSmtpConnection(smtp)).success).toBe(false);
+    expect((await sendApplicationEmail(smtp, email, [attachment])).success).toBe(false);
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
+  it("rejects a cross-origin action even when a session cookie is present", async () => {
+    mocks.requestHeaders.mockResolvedValue(new Headers({ Origin: "https://other.example.test", Cookie: accessCookieName(origin) + "=" + createAccessSession(origin, accessKey) }));
+    expect((await testSmtpConnection(smtp)).success).toBe(false);
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
   it.each([0, -1, 65536, 1.5, Number.NaN])("rejects invalid port %s without creating a connection", async (port) => {
     expect((await testSmtpConnection({ ...smtp, port })).success).toBe(false);
     expect(mocks.createTransport).not.toHaveBeenCalled();
@@ -45,7 +72,7 @@ describe("SMTP actions", () => {
   it("sends a bounded attachment larger than the previous 1 MiB action limit without a duplicate SMTP verification", async () => {
     const bytes = Buffer.alloc(2 * 1024 * 1024, 97);
     const result = await sendApplicationEmail(smtp, email, [{ ...attachment, content: bytes.toString("base64") }]);
-    expect(result).toEqual({ success: true, messageId: "<mock-message@example.com>" });
+    expect(result).toEqual({ success: true, messageId });
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(mocks.sendMail).toHaveBeenCalledOnce();
     expect(mocks.sendMail.mock.calls[0][0].attachments[0].content).toEqual(bytes);

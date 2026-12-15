@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step3Education from "@/app/(builder)/phases/steps/Step3Education";
+
+export const metadata: Metadata = { title: "Ausbildung" };
 
 export default function Step3Page() {
   return (

@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import SiteFooter from "@/components/site/SiteFooter";
 import SiteHeader from "@/components/site/SiteHeader";
 import Step8Attachments from "@/app/(builder)/phases/steps/Step8Attachments";
+
+export const metadata: Metadata = { title: "Anhänge" };
 
 export default function AnlagenPage() {
   return (

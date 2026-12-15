@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
     // SMTP attachments are validated at 10 MiB decoded; base64 adds ~33%.
     serverActions: { bodySizeLimit: "16mb" },
   },
-  async headers() {
+  headers() {
     return [
       {
         source: "/(.*)",

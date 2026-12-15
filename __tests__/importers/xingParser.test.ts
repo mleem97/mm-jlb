@@ -24,12 +24,12 @@ describe("parseXingExport", () => {
 
     const { data } = parseXingExport(csvContents);
     expect(data.workExperience).toHaveLength(1);
-    expect(data.workExperience![0].company).toBe("Acme GmbH");
-    expect(data.workExperience![0].jobTitle).toBe("Entwickler");
-    expect(data.workExperience![0].startDate).toBe("2020-03");
-    expect(data.workExperience![0].endDate).toBe("2022-12");
-    expect(data.workExperience![0].isCurrentJob).toBe(false);
-    expect(data.workExperience![0].location).toBe("Berlin");
+    expect(data.workExperience?.[0].company).toBe("Acme GmbH");
+    expect(data.workExperience?.[0].jobTitle).toBe("Entwickler");
+    expect(data.workExperience?.[0].startDate).toBe("2020-03");
+    expect(data.workExperience?.[0].endDate).toBe("2022-12");
+    expect(data.workExperience?.[0].isCurrentJob).toBe(false);
+    expect(data.workExperience?.[0].location).toBe("Berlin");
   });
 
   it("parses education", () => {
@@ -41,11 +41,11 @@ describe("parseXingExport", () => {
 
     const { data } = parseXingExport(csvContents);
     expect(data.education).toHaveLength(1);
-    expect(data.education![0].institution).toBe("TU Berlin");
-    expect(data.education![0].degree).toBe("Bachelor");
-    expect(data.education![0].fieldOfStudy).toBe("Informatik");
-    expect(data.education![0].startDate).toBe("2016-10");
-    expect(data.education![0].endDate).toBe("2020-03");
+    expect(data.education?.[0].institution).toBe("TU Berlin");
+    expect(data.education?.[0].degree).toBe("Bachelor");
+    expect(data.education?.[0].fieldOfStudy).toBe("Informatik");
+    expect(data.education?.[0].startDate).toBe("2016-10");
+    expect(data.education?.[0].endDate).toBe("2020-03");
   });
 
   it('formats German dates: "03.2020" → "2020-03"', () => {
@@ -55,8 +55,8 @@ describe("parseXingExport", () => {
     };
 
     const { data } = parseXingExport(csvContents);
-    expect(data.workExperience![0].startDate).toBe("2020-03");
-    expect(data.workExperience![0].endDate).toBe("2022-12");
+    expect(data.workExperience?.[0].startDate).toBe("2020-03");
+    expect(data.workExperience?.[0].endDate).toBe("2022-12");
   });
 
   it('formats slash dates: "03/2020" → "2020-03"', () => {
@@ -66,8 +66,8 @@ describe("parseXingExport", () => {
     };
 
     const { data } = parseXingExport(csvContents);
-    expect(data.workExperience![0].startDate).toBe("2020-03");
-    expect(data.workExperience![0].endDate).toBe("2022-12");
+    expect(data.workExperience?.[0].startDate).toBe("2020-03");
+    expect(data.workExperience?.[0].endDate).toBe("2022-12");
   });
 
   it("handles missing CSVs gracefully with warnings", () => {

@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { createInitialState } from "@/store/initialState";
+import { exportAsJson } from "@/lib/export/jsonExport";
 import {
   applicationImportSchema,
   personalDataSchema,
@@ -138,13 +140,13 @@ describe("applicationImportSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("fails with an invalid email", () => {
-    const badEmail = {
+  it("restores an email still being edited in an incomplete draft", () => {
+    const draft = {
       version: "1.0",
-      personalData: { ...validPersonalData, email: "not-an-email" },
+      personalData: { ...validPersonalData, email: "max@" },
     };
-    const result = applicationImportSchema.safeParse(badEmail);
-    expect(result.success).toBe(false);
+    expect(applicationImportSchema.parse(draft).personalData.email).toBe("max@");
+    expect(personalDataSchema.safeParse(draft.personalData).success).toBe(false);
   });
 
   it("fails when skill level is 0 (below minimum)", () => {
@@ -190,6 +192,40 @@ describe("applicationImportSchema", () => {
     expect(result.certificates).toEqual([]);
     expect(result.projects).toEqual([]);
     expect(result.attachments).toEqual([]);
+  });
+
+  it("round-trips an actual empty application export with null optional sections", () => {
+    const state = createInitialState();
+    const parsed: unknown = JSON.parse(exportAsJson(state));
+    const restored = applicationImportSchema.parse(parsed);
+    expect(restored.personalData).toEqual(state.personalData);
+    expect(restored.jobPosting).toBeNull();
+    expect(restored.coverLetter).toBeNull();
+    expect(restored.coverLetterMeta).toBeNull();
+    expect(restored.documentSelection).toEqual(state.documentSelection);
+    expect(restored.layoutConfig).toEqual(state.layoutConfig);
+  });
+
+  it("preserves snapshot settings and certificate-to-attachment references", () => {
+    const state = createInitialState();
+    const exported = {
+      ...validFullImport, applicationName: "Entwurf", currentStep: 4, totalSteps: 9, isValid: false, lastSaved: null,
+      documentSelection: state.documentSelection, layoutConfig: { ...state.layoutConfig, templateId: "tech" },
+      exportConfig: { format: "zip", pdfMode: "single", includeAttachments: false },
+      trackerEntries: [{ id: "t1", companyName: "Beispiel", jobTitle: "Dev", appliedAt: "2026-12-14", status: "entwurf" }],
+      certificates: [{ ...validCertificate, attachmentId: "attachment-1" }],
+      attachments: [{ id: "attachment-1", fileName: "Zertifikat.pdf", fileType: "pdf", fileSize: 5, category: "zertifikat", addedAt: "2026-12-14", archivePath: "Anlagen/attachment-1/Zertifikat.pdf" }],
+    };
+    expect(applicationImportSchema.parse(exported)).toMatchObject(exported);
+  });
+
+  it.each([null, "wrong", { firstName: 42 }, { ...validPersonalData, address: null }])("rejects malformed personal data: %j", (personalData) => {
+    expect(applicationImportSchema.safeParse({ version: "1.0", personalData }).success).toBe(false);
+  });
+
+  it.each(["../outside.pdf", "/etc/file.pdf", "a\\file.pdf", "x".repeat(1025)])("rejects unsafe archivePath: %s", (archivePath) => {
+    const attachment = { id: "a", fileName: "file.pdf", fileType: "pdf", fileSize: 5, category: "sonstiges", addedAt: "2026-12-14", archivePath };
+    expect(applicationImportSchema.safeParse({ ...validFullImport, attachments: [attachment] }).success).toBe(false);
   });
 });
 

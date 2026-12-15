@@ -8,9 +8,17 @@ import { KeyboardShortcutsProvider } from "@/components/providers/KeyboardShortc
 import { PrivacyNotice } from "@/components/features/PrivacyNotice";
 import { PWAInstallPrompt } from "@/components/features/PWAInstallPrompt";
 import { LocaleProvider } from "@/i18n/client";
+import { AnimationProvider } from "@/components/providers/AnimationProvider";
+
+const configuredOrigin = process.env.JLB_PUBLIC_ORIGIN ?? "";
+const metadataBase = URL.parse(configuredOrigin.length > 0 ? configuredOrigin : "http://localhost:3000");
+if (!metadataBase || !/^https?:$/.test(metadataBase.protocol)) {
+  throw new Error("JLB_PUBLIC_ORIGIN must be an absolute HTTP(S) origin.");
+}
 
 export const metadata: Metadata = {
-  title: "Job Letter Builder",
+  metadataBase,
+  title: { default: "Job Letter Builder", template: "%s | Job Letter Builder" },
   description: "Professionelle Bewerbungen erstellen – 100% offline und Datenschutz-freundlich",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -39,12 +47,14 @@ export default function RootLayout({
           options={{ scope: "/" }}
         >
           <LocaleProvider>
-            <KeyboardShortcutsProvider>
-              {children}
-              <PrivacyNotice />
-              <PWAInstallPrompt />
-            </KeyboardShortcutsProvider>
-            <Toaster />
+            <AnimationProvider>
+              <KeyboardShortcutsProvider>
+                {children}
+                <PrivacyNotice />
+                <PWAInstallPrompt />
+              </KeyboardShortcutsProvider>
+              <Toaster />
+            </AnimationProvider>
           </LocaleProvider>
         </SerwistProvider>
       </body>
