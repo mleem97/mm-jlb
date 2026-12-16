@@ -22,7 +22,13 @@ export function ExportDownloadSection({ t, fileName, isExporting, handleExport, 
           <code className="bg-muted px-2 py-1 rounded text-xs">{fileName}</code>
         </div>
 
+        <p id="export-contents-notice" className="text-sm text-muted-foreground">
+          {t(exportConfig.format === "pdf" ? "pdfContentsNotice"
+            : exportConfig.format === "zip" ? "zipPrivateNotice" : "jsonPrivateNotice")}
+        </p>
+
         <Button
+          aria-describedby="export-contents-notice"
           size="lg"
           className="w-full gap-2"
           onClick={() => { void handleExport(); }}

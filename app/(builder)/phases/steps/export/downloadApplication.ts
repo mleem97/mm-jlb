@@ -3,6 +3,8 @@ import { downloadZip } from "@/lib/export/zipExport";
 import type { ApplicationState } from "@/types/application";
 import type { ExportFormat } from "@/types/exportConfig";
 
+export class PdfExportUnavailableError extends Error {}
+
 /** Perform the selected download; UI state and tracker changes belong to the caller. */
 export async function downloadApplication(format: ExportFormat, state: ApplicationState): Promise<void> {
   switch (format) {
@@ -17,7 +19,7 @@ export async function downloadApplication(format: ExportFormat, state: Applicati
         const { downloadPdf } = await import("@/lib/export/pdfExport");
         await downloadPdf(state);
       } catch {
-        throw new Error("PDF-Generierung ist derzeit nicht verfügbar. Bitte nutze den ZIP- oder JSON-Export.");
+        throw new PdfExportUnavailableError("PDF generation failed.");
       }
   }
 }

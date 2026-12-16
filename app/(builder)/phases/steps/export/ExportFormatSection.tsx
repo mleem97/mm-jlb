@@ -3,7 +3,7 @@
 import { m as motion } from "motion/react";
 import { useTranslations } from "@/i18n/client";
 import { useApplicationStore } from "@/store/applicationStore";
-import { ExportFormatChoices, PdfModeOptions, IncludeAttachmentsOption } from "./ExportFormatControls";
+import { ExportFormatChoices } from "./ExportFormatControls";
 
 export function ExportFormatSection() {
   const t = useTranslations("step9");
@@ -18,8 +18,6 @@ export function ExportFormatSection() {
     >
       <h2 className="text-lg font-semibold mb-4">{t("selectFormat")}</h2>
       <ExportFormatChoices {...controls} />
-      <PdfModeOptions {...controls} />
-      <IncludeAttachmentsOption {...controls} />
     </motion.section>
   );
 }

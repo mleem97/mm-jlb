@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useTranslations } from "@/i18n/client";
 import { useApplicationStore } from "@/store/applicationStore";
 import type { ExportFormat } from "@/types/exportConfig";
-import { downloadApplication } from "./downloadApplication";
+import { downloadApplication, PdfExportUnavailableError } from "./downloadApplication";
 
 function valueOrFallback(value: string | undefined, fallback: string): string {
   const text = value ?? "";
@@ -62,7 +62,9 @@ export function useExportController() {
 
       toast.success(t("exportSuccess"));
     } catch (error) {
-      const message = error instanceof Error ? error.message : t("exportFailed");
+      const message = error instanceof PdfExportUnavailableError
+        ? t("pdfNotAvailable")
+        : error instanceof Error ? error.message : t("exportFailed");
       toast.error(message);
     } finally {
       setIsExporting(false);
