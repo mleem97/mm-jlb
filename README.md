@@ -174,7 +174,7 @@ Die Daten gehören zum Browser-Origin. Das bedeutet:
 
 - Ein Container-Neustart oder Deployment löscht die Bewerbungsdaten nicht.
 - Ein Wechsel von Domain, Subdomain, Protokoll oder Port erzeugt aus Browsersicht einen neuen Speicherbereich.
-- Vor einem Domainwechsel sollte ein JSON-Export erstellt und auf der neuen Instanz importiert werden.
+- Vor einem Wechsel der Browser-Origin ein **ZIP-Backup** exportieren und auf der neuen Instanz importieren, wenn Anhänge wie Zeugnisse übernommen werden sollen. Ein JSON-Export enthält nur die Angaben und Verweise zu Anhängen, nicht die Dateien. Die alte Instanz erst abschalten, wenn sich die importierten Anhänge auf der neuen öffnen lassen.
 - Server-Volumes und Datenbank-Backups ersetzen keinen Browser-Export.
 
 ## Ollama im Docker-Betrieb
