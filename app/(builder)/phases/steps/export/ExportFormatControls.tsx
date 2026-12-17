@@ -1,7 +1,5 @@
 import { Archive, CheckCircle2, Database, FileText } from "lucide-react";
-import { AnimatePresence, m as motion } from "motion/react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { m as motion } from "motion/react";
 import type { useTranslations } from "@/i18n/client";
 import type { ApplicationStore } from "@/store/types";
 import type { ExportFormat } from "@/types/exportConfig";
@@ -67,80 +65,5 @@ export function ExportFormatChoices({ t, exportConfig, setExportConfig }: Props)
         />
       ))}
     </div>
-  );
-}
-
-export function PdfModeOptions({ t, exportConfig, setExportConfig }: Props) {
-  return (
-<AnimatePresence>
-        {exportConfig.format === "pdf" && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.2 }}
-            className="mt-4 space-y-3"
-          >
-            <Label className="text-sm font-medium">{t("pdfMode")}</Label>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                onClick={() => { setExportConfig({ pdfMode: "single" }); }}
-                className={`flex-1 rounded-lg border p-3 text-sm text-left transition-colors ${exportConfig.pdfMode === "single"
-                  ? "border-primary bg-primary/5"
-                  : "border-muted hover:border-primary/40"
-                  }`}
-              >
-                <span className="font-medium">{t("singleDocument")}</span>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("singleDocumentDesc")}
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setExportConfig({ pdfMode: "bundle" }); }}
-                className={`flex-1 rounded-lg border p-3 text-sm text-left transition-colors ${exportConfig.pdfMode === "bundle"
-                  ? "border-primary bg-primary/5"
-                  : "border-muted hover:border-primary/40"
-                  }`}
-              >
-                <span className="font-medium">{t("applicationBundle")}</span>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("applicationBundleDesc")}
-                </p>
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-  );
-}
-
-export function IncludeAttachmentsOption({ t, exportConfig, setExportConfig }: Props) {
-  return (
-<AnimatePresence>
-        {(exportConfig.format === "zip" ||
-          (exportConfig.format === "pdf" && exportConfig.pdfMode === "bundle")) && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="mt-4"
-            >
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="includeAttachments"
-                  checked={exportConfig.includeAttachments}
-                  onCheckedChange={(checked) => { setExportConfig({ includeAttachments: checked === true }); }
-                  }
-                />
-                <Label htmlFor="includeAttachments" className="text-sm cursor-pointer">
-                  {t("includeAttachments")}
-                </Label>
-              </div>
-            </motion.div>
-          )}
-      </AnimatePresence>
   );
 }

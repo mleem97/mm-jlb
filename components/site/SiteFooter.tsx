@@ -5,11 +5,11 @@ import Link from "next/link";
 import { FileText } from "lucide-react";
 import { useTranslations } from "@/i18n/client";
 
-export default function SiteFooter() {
+export default function SiteFooter({ inFlow = false }: { inFlow?: boolean }) {
   const t = useTranslations("footer");
 
   return (
-    <footer className="sticky bottom-0 z-50 w-full border-t border-border/40 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
+    <footer className={`${inFlow ? "" : "sticky bottom-0 z-50 "}w-full border-t border-border/40 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60`}>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="grid gap-8 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
           

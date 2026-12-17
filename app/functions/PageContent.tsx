@@ -31,7 +31,7 @@ const functions = [
 	{
 		title: "Export & Weitergabe",
 		description:
-			"PDF-, JSON- und ZIP-Export für komplette Bewerbungsmappen und Backups.",
+			"Bewerbungsdokumente als PDF exportieren. ZIP und JSON sind private Backups.",
 		icon: Download,
 	},
 	{

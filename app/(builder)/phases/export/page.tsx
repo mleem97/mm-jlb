@@ -12,7 +12,7 @@ export default function Step9Page() {
       <section className="pt-28 pb-16 px-4 sm:px-6 lg:px-8">
         <Step9Export />
       </section>
-      <SiteFooter />
+      <SiteFooter inFlow />
     </main>
   );
 }
