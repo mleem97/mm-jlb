@@ -6,9 +6,7 @@ import { seedAppState, navigateTo } from "./fixtures/helpers";
 import { testJobPosting, testPersonalData } from "./fixtures/test-data";
 
 async function downloadBytes(download: Download): Promise<Buffer> {
-  const stream = await download.createReadStream();
-  if (!stream) throw new Error("The download did not produce a readable file");
-  return buffer(stream);
+  return buffer(await download.createReadStream());
 }
 
 test.describe("Export", () => {
