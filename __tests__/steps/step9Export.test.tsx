@@ -35,7 +35,7 @@ describe("export review", () => {
   it("describes the actual download contents for each format", () => {
     const t = mocks.translate as ReturnType<typeof useTranslations>;
     const renderExport = (format: "pdf" | "zip" | "json") => <ExportDownloadSection
-      t={t} fileName={`synthetic.${format}`} handleExport={async () => {}} isExporting={false}
+      t={t} fileName={`synthetic.${format}`} handleExport={() => Promise.resolve()} isExporting={false}
       exportConfig={{ format, pdfMode: "bundle", includeAttachments: false }}
     />;
     const view = render(renderExport("zip"));

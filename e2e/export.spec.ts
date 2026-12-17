@@ -1,9 +1,15 @@
-import { test, expect } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { test, expect, type Download } from "@playwright/test";
+import { buffer } from "node:stream/consumers";
 import { PDFDocument } from "pdf-lib";
 import JSZip from "jszip";
 import { seedAppState, navigateTo } from "./fixtures/helpers";
 import { testJobPosting, testPersonalData } from "./fixtures/test-data";
+
+async function downloadBytes(download: Download): Promise<Buffer> {
+  const stream = await download.createReadStream();
+  if (!stream) throw new Error("The download did not produce a readable file");
+  return buffer(stream);
+}
 
 test.describe("Export", () => {
   test.beforeEach(async ({ page }) => {
@@ -27,9 +33,7 @@ test.describe("Export", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toMatch(/\.pdf$/);
-    const filePath = await download.path();
-    if (!filePath) throw new Error("The PDF download did not produce a file");
-    const document = await PDFDocument.load(await readFile(filePath));
+    const document = await PDFDocument.load(await downloadBytes(download));
 
     // The fixture contains one compact CV without a cover letter, cover page or attachments.
     expect(document.getPageCount()).toBe(1);
@@ -45,9 +49,7 @@ test.describe("Export", () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toMatch(/\.json$/);
-    const filePath = await download.path();
-    if (!filePath) throw new Error("The JSON download did not produce a file");
-    const exported: unknown = JSON.parse(await readFile(filePath, "utf8"));
+    const exported: unknown = JSON.parse((await downloadBytes(download)).toString("utf8"));
     expect(exported).toMatchObject({
       personalData: testPersonalData,
       jobPosting: testJobPosting,
@@ -105,7 +107,7 @@ test("keeps ZIP private and complete while the PDF contains only generated docum
   await navigateTo(page, "/phases/export");
   await page.evaluate(({ metadata: file, bytes: raw }) => new Promise<void>((resolve, reject) => {
     const open = indexedDB.open("jlb-applications", 20);
-    open.onerror = () => { reject(open.error); };
+    open.onerror = () => { reject(new Error("Could not open the fixture database", { cause: open.error })); };
     open.onupgradeneeded = () => {
       const connection = open.result;
       if (!connection.objectStoreNames.contains("applications")) {
@@ -120,7 +122,7 @@ test("keeps ZIP private and complete while the PDF contains only generated docum
       const db = open.result;
       const tx = db.transaction("attachments", "readwrite");
       tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onabort = () => { db.close(); reject(tx.error); };
+      tx.onabort = () => { db.close(); reject(new Error("Fixture attachment write aborted", { cause: tx.error })); };
       tx.objectStore("attachments").put({ ...file, addedAt: new Date(file.addedAt), blob: new Blob([Uint8Array.from(raw)], { type: "application/pdf" }) });
     };
   }), { metadata, bytes: [...bytes] });
@@ -133,7 +135,7 @@ test("keeps ZIP private and complete while the PDF contains only generated docum
 
   const backupEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "ZIP-Backup herunterladen", exact: true }).click();
-  const backup = await JSZip.loadAsync(await readFile(await (await backupEvent).path()));
+  const backup = await JSZip.loadAsync(await downloadBytes(await backupEvent));
   const savedFile = backup.file(`Anlagen/${attachmentId}/${fileName}`);
   const manifest = backup.file("bewerbung.json");
   if (!savedFile || !manifest) throw new Error("Backup manifest or attachment missing");
@@ -146,6 +148,6 @@ test("keeps ZIP private and complete while the PDF contains only generated docum
   await expect(page.getByText(/Dateien bitte separat anhängen\./)).toBeVisible();
   const pdfEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "PDF herunterladen", exact: true }).click();
-  const pdf = await PDFDocument.load(await readFile(await (await pdfEvent).path()));
+  const pdf = await PDFDocument.load(await downloadBytes(await pdfEvent));
   expect(pdf.getPageCount()).toBe(1);
 });
