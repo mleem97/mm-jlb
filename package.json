@@ -49,10 +49,10 @@
     "doctor": "react-doctor . --no-score --no-supply-chain --blocking error"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.120",
-    "@ai-sdk/google": "^4.0.139",
-    "@ai-sdk/openai": "^4.0.134",
-    "@ai-sdk/react": "^4.0.201",
+    "@ai-sdk/anthropic": "^4.0.125",
+    "@ai-sdk/google": "^4.0.145",
+    "@ai-sdk/openai": "^4.0.140",
+    "@ai-sdk/react": "^4.0.210",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -63,7 +63,7 @@
     "@react-pdf/renderer": "^4.9.2",
     "@react-three/fiber": "^9.8.2",
     "@serwist/turbopack": "^9.6.0",
-    "ai": "^7.1.5",
+    "ai": "^7.1.14",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
